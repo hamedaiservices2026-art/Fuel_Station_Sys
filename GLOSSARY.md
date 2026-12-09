@@ -55,8 +55,8 @@ A grade of fuel Okten sells: 91, 95, 98 or Diesel.
 _Avoid_: Fuel type, material
 
 **Tank / خزان**:
-An underground store of one **Product** at a **Station**, with a fixed capacity in litres.
-خزان أرضي لـ**منتج** واحد في **محطة**، بسعة ثابتة باللتر.
+An underground store of one **Product** at a **Station**, with a fixed capacity in litres; a **Station** may have more than one **Tank** of the same **Product**.
+خزان أرضي لـ**منتج** واحد في **محطة**، بسعة ثابتة باللتر؛ وقد يكون للمحطة أكثر من خزان لنفس المنتج.
 
 **Pump / طلمبة**:
 A dispenser at a **Station** that carries one or more **Nozzles**.
@@ -149,8 +149,8 @@ The reason, from a fixed list, a **Carrier job** ended without unloading.
 سبب انتهاء **مهمة النقل** دون تفريغ، يُختار من قائمة ثابتة.
 
 **Receipt / استلام المحطة**:
-The **Station supervisor**'s confirmation of a delivered load, with the **Dip** before and after and the litres received.
-تأكيد **مشرف المحطة** للحمولة المسلَّمة، مع **القياس** قبل التفريغ وبعده والكمية المستلمة.
+The **Station supervisor**'s confirmation of a delivered load, with the **Dip** before and after and the litres received; it counts in the **Shift** whose hours include the **Dip** after unloading.
+تأكيد **مشرف المحطة** للحمولة المسلَّمة، مع **القياس** قبل التفريغ وبعده والكمية المستلمة؛ ويُحتسب في **الوردية** التي يقع القياس بعد التفريغ ضمن ساعاتها.
 _Avoid_: Receiving note, GRN, partial receipt (a load is received whole or **Not delivered**)
 
 **External delivery / توريد خارجي**:
@@ -168,7 +168,7 @@ _Avoid_: Bulk (بلك), external station, customer order
 
 **Delivered litres / الكمية المسلّمة**: what the **Carrier** says it unloaded. ما تقول **شركة النقل** إنها فرّغته.
 
-**Received litres / الكمية المستلمة**: what the **Station supervisor** confirms in the **Receipt**; the only quantity that enters stock. ما يؤكده **مشرف المحطة** في **الاستلام**؛ وهي وحدها التي تدخل المخزون.
+**Received litres / الكمية المستلمة**: what the **Station supervisor** confirms in the **Receipt**; the only quantity that enters **Stock**. ما يؤكده **مشرف المحطة** في **الاستلام**؛ وهي وحدها التي تدخل المخزون.
 
 **Delivery variance / فرق التسليم**:
 The gap between **Received litres** and **Delivered litres** of one **Fuel request**.
@@ -193,13 +193,13 @@ _Avoid_: Quantity variance, shortage, "variance" alone
 ## Shift close / إقفال الوردية
 
 **Shift / وردية**:
-One of a **Station**'s two 12-hour work periods in a **Business day**, Morning or Night, closed once with readings, **Dips** and **Takings**.
-إحدى فترتي العمل في **يوم العمل** (صباحية أو مسائية، 12 ساعة)، تُقفل مرة واحدة بالقراءات و**القياسات** و**المتحصلات**.
+One of a **Station**'s two 12-hour work periods in a **Business day**, Morning or Night (by default 06:00 to 18:00 and 18:00 to 06:00), closed once with readings, **Dips** and **Takings**.
+إحدى فترتي العمل في **يوم العمل** (صباحية أو مسائية، 12 ساعة، افتراضيًا من 06:00 إلى 18:00 ومن 18:00 إلى 06:00)، تُقفل مرة واحدة بالقراءات و**القياسات** و**المتحصلات**.
 _Avoid_: Daily close, Evening shift
 
 **Business day / يوم العمل**:
-The day a **Station**'s Morning and Night **Shifts** belong to, used for the **Daily sheet** and the **Day lock**.
-اليوم الذي تتبعه الوردية الصباحية والمسائية للمحطة، ويُستخدم في **الكشف اليومي** و**قفل اليوم**.
+The day a **Station**'s Morning **Shift** and the Night **Shift** that follows it belong to; a Night **Shift** belongs to the day it starts on.
+اليوم الذي تتبعه الوردية الصباحية للمحطة والوردية المسائية التي تليها؛ فالوردية المسائية تتبع اليوم الذي بدأت فيه.
 _Avoid_: Calendar date
 
 **Meter reading / قراءة العداد**:
