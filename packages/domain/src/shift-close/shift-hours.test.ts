@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { previousShift, shiftHours } from "./shift-hours";
+
+const times = { morningStart: "06:00", nightStart: "18:00" };
+
+describe("shiftHours", () => {
+  it("runs the Morning shift from morning start to night start, Riyadh time", () => {
+    expect(shiftHours("2026-12-09", "morning", times)).toEqual({
+      start: new Date("2026-12-09T06:00:00+03:00"),
+      end: new Date("2026-12-09T18:00:00+03:00"),
+    });
+  });
+
+  it("runs the Night shift into the next calendar day, belonging to the day it starts", () => {
+    expect(shiftHours("2026-12-09", "night", times)).toEqual({
+      start: new Date("2026-12-09T18:00:00+03:00"),
+      end: new Date("2026-12-10T06:00:00+03:00"),
+    });
+  });
+
+  it("follows a station's own hours", () => {
+    expect(
+      shiftHours("2026-12-09", "night", { morningStart: "05:00", nightStart: "17:00" }).end,
+    ).toEqual(new Date("2026-12-10T05:00:00+03:00"));
+  });
+});
+
+describe("previousShift", () => {
+  it("is the same day's Morning before a Night, and the day before's Night before a Morning", () => {
+    expect(previousShift("2026-12-09", "night")).toEqual({
+      businessDate: "2026-12-09",
+      shift: "morning",
+    });
+    expect(previousShift("2026-12-09", "morning")).toEqual({
+      businessDate: "2026-12-08",
+      shift: "night",
+    });
+  });
+});
