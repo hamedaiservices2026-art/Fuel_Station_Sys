@@ -179,7 +179,7 @@ Screens never compute stock, variance or money themselves.
 
 ## Mobile app, release 2 (`apps/mobile`)
 
-The phone applies the same `decide` locally to update its SQLite copy at once, and queues the command envelope in an insert-only `outbox` table that PowerSync uploads to the gateway. Because every new row's ID is chosen on the device and travels in the command, the server writes the same IDs and the synced rows simply replace the local ones. Release 2 therefore adds an adapter, not a new write path.
+The phone applies the same `decide` locally to update its SQLite copy at once, and queues the command envelope in an insert-only `outbox` table that PowerSync uploads to the gateway. Because every new row's ID is chosen on the device and travels in the command, the server writes the same IDs and the synced rows simply replace the local ones. Release 2 therefore adds an adapter, not a new write path ([ADR 0012](../adr/0012-release-1-web-calls-the-gateway-online.md)).
 
 ## Build order against the plan
 
@@ -195,4 +195,3 @@ The phone applies the same `decide` locally to update its SQLite copy at once, a
 
 - **Receipt with several tanks of one product.** A station may have two 95 tanks. The design assumes a **Receipt** names each tank it unloaded into, with a dip before and after and litres per tank, and the `delivery_in` movements split the same way. To confirm with the client.
 - **Shift tank boxes.** The brief shows one box per product; stock variance is per **Tank**. The design computes per tank and the screen groups by product.
-- **Release 1 web data path.** This design has the web app call the gateway online and adds PowerSync only with the mobile app. The alternative is PowerSync on the web from day one. Waiting on Hamed; the server rule check (one TypeScript command endpoint) is decided.
