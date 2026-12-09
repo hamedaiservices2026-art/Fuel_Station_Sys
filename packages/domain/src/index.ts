@@ -7,3 +7,4 @@ export * as ledger from "./ledger";
 export * as fuelRequest from "./fuel-request";
 export * as shiftClose from "./shift-close";
 export * as corrections from "./corrections";
+export * as carrierPerformance from "./carrier-performance";
