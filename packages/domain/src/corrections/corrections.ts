@@ -1,5 +1,5 @@
 import type { Actor } from "../fuel-request";
-import type { StockMovement } from "../ledger";
+import { businessDayOf, type StockMovement } from "../ledger";
 import {
   evaluateShift,
   type ShiftContext,
@@ -30,6 +30,13 @@ export function isLocked(
   if (manualLocks.some((lock) => lock.day === day)) return true;
   const dayEnds = riyadhInstant(addDays(day, 1), morningStart);
   return now.getTime() >= dayEnds.getTime() + AUTO_LOCK_HOURS * 3_600_000;
+}
+
+/** The latest Business day that has locked itself at `now`; every earlier day is locked too. */
+export function lockedThrough(now: Instant, morningStart = "06:00"): LocalDate {
+  // Day D locks at (D + 1) morning start + 48 h, so D is locked when now − 48 h is in Business day D + 1 or later.
+  const reference = new Date(now.getTime() - AUTO_LOCK_HOURS * 3_600_000);
+  return addDays(businessDayOf(reference, { morningStart }), -1);
 }
 
 /** A closed Shift as it was closed: what was typed and what it was closed against. */

@@ -24,8 +24,14 @@ export interface PostedMovement extends StockMovement {
 export interface DayCalendar {
   /** Riyadh wall-clock start of the Morning shift, "HH:MM". A Business day runs from here to the next. */
   morningStart: string;
+  /** Days Management locked by hand. */
   lockedDays: ReadonlySet<LocalDate>;
+  /** Every day up to and including this one has locked itself (48 hours after it ended). */
+  lockedThrough?: LocalDate | null;
 }
+
+const isLockedDay = (day: LocalDate, calendar: DayCalendar) =>
+  calendar.lockedDays.has(day) || (calendar.lockedThrough != null && day <= calendar.lockedThrough);
 
 export function businessDayOf(at: Instant, calendar: Pick<DayCalendar, "morningStart">): LocalDate {
   const [hours = 0, minutes = 0] = calendar.morningStart.split(":").map(Number);
@@ -52,7 +58,7 @@ export function post(movements: readonly StockMovement[], calendar: DayCalendar)
     }
     const businessDay = businessDayOf(movement.at, calendar);
     let postedDay = businessDay;
-    while (calendar.lockedDays.has(postedDay)) postedDay = addDays(postedDay, 1);
+    while (isLockedDay(postedDay, calendar)) postedDay = addDays(postedDay, 1);
     return { ...movement, businessDay, postedDay };
   });
 }

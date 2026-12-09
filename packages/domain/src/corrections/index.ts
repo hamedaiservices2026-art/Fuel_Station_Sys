@@ -1,4 +1,4 @@
-export { AUTO_LOCK_HOURS, correct, isLocked } from "./corrections";
+export { AUTO_LOCK_HOURS, correct, isLocked, lockedThrough } from "./corrections";
 export type {
   CorrectionChange,
   CorrectionContext,

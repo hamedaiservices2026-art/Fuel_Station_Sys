@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { correct, isLocked, type CorrectionContext, type ShiftInputs } from "./corrections";
+import {
+  correct,
+  isLocked,
+  lockedThrough,
+  type CorrectionContext,
+  type ShiftInputs,
+} from "./corrections";
+import { addDays } from "../shared/time";
 import { context, draft } from "../shift-close/fixtures";
 import type { Actor } from "../fuel-request";
 
@@ -228,5 +235,26 @@ describe("correct: who and why", () => {
       ok: false,
       error: { code: "not_found" },
     });
+  });
+});
+
+describe("lockedThrough", () => {
+  it("is the latest Business day that has locked itself", () => {
+    // 9 Dec locks at 06:00 on 12 Dec
+    expect(lockedThrough(new Date("2026-12-12T05:59:00+03:00"))).toBe("2026-12-08");
+    expect(lockedThrough(new Date("2026-12-12T06:00:00+03:00"))).toBe("2026-12-09");
+  });
+
+  it("agrees with isLocked", () => {
+    for (const now of [
+      "2026-12-12T05:59:00+03:00",
+      "2026-12-12T06:00:00+03:00",
+      "2026-12-31T23:00:00+03:00",
+    ]) {
+      const at = new Date(now);
+      const day = lockedThrough(at);
+      expect(isLocked(day, at, [])).toBe(true);
+      expect(isLocked(addDays(day, 1), at, [])).toBe(false);
+    }
   });
 });

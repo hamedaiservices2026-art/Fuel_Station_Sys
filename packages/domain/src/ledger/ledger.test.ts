@@ -157,3 +157,32 @@ describe("daysOfCover", () => {
     expect(daysOfCover(10_000, [])).toEqual({ days: null, status: "ok" });
   });
 });
+
+describe("post: automatic Day lock", () => {
+  it("treats every day up to lockedThrough as locked", () => {
+    const calendar: DayCalendar = {
+      morningStart: "06:00",
+      lockedDays: new Set(),
+      lockedThrough: "2026-12-07",
+    };
+    const [old, open] = post(
+      [
+        move({
+          id: "old",
+          type: "correction",
+          litres: 5,
+          at: new Date("2026-12-05T12:00:00+03:00"),
+        }),
+        move({
+          id: "open",
+          type: "correction",
+          litres: 5,
+          at: new Date("2026-12-08T12:00:00+03:00"),
+        }),
+      ],
+      calendar,
+    );
+    expect(old?.postedDay).toBe("2026-12-08");
+    expect(open?.postedDay).toBe("2026-12-08");
+  });
+});
