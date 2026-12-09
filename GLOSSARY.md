@@ -149,8 +149,8 @@ The reason, from a fixed list, a **Carrier job** ended without unloading.
 سبب انتهاء **مهمة النقل** دون تفريغ، يُختار من قائمة ثابتة.
 
 **Receipt / استلام المحطة**:
-The **Station supervisor**'s confirmation of a delivered load, with the **Dip** before and after and the litres received; it counts in the **Shift** whose hours include the **Dip** after unloading.
-تأكيد **مشرف المحطة** للحمولة المسلَّمة، مع **القياس** قبل التفريغ وبعده والكمية المستلمة؛ ويُحتسب في **الوردية** التي يقع القياس بعد التفريغ ضمن ساعاتها.
+The **Station supervisor**'s confirmation of a delivered load, with the **Dip** before and after and the litres received for each **Tank** it went into; it counts in the **Shift** whose hours include the **Dip** after unloading.
+تأكيد **مشرف المحطة** للحمولة المسلَّمة، مع **القياس** قبل التفريغ وبعده والكمية المستلمة لكل **خزان** فُرّغ فيه؛ ويُحتسب في **الوردية** التي يقع القياس بعد التفريغ ضمن ساعاتها.
 _Avoid_: Receiving note, GRN, partial receipt (a load is received whole or **Not delivered**)
 
 **External delivery / توريد خارجي**:
