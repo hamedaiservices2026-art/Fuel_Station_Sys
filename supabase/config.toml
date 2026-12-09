@@ -1,0 +1,9 @@
+# Supabase CLI project settings. Values not listed use the CLI defaults.
+project_id = "okten-fuel"
+
+[db]
+major_version = 16
+
+[auth]
+# Accounts are created by Management; nobody signs up (brief: admin-created accounts, no SMS).
+enable_signup = false
