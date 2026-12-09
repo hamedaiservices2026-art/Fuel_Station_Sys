@@ -4,3 +4,4 @@ export * as pricing from "./pricing";
 export * from "./shared/time";
 export * as regionOwnership from "./region-ownership";
 export * as ledger from "./ledger";
+export * as fuelRequest from "./fuel-request";

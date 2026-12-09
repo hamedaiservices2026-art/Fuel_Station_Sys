@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decide } from "./decide";
-import { actors, ctx, foldFor, NOW } from "./fixtures";
+import { actors, apply, ctx, foldFor, NOW } from "./fixtures";
 import type { RequestCommand } from "./types";
 
 const raise = (
@@ -121,10 +121,7 @@ describe("RaiseRequests: refusals", () => {
   });
 
   it("refuses to raise over an existing request", () => {
-    const existing = foldFor(
-      "r1",
-      (decide(null, raise([line()]), ctx(actors.station1)) as { value: never[] }).value,
-    );
+    const existing = apply(null, raise([line()]), actors.station1);
     expect(decide(existing, raise([line()]), ctx(actors.station1))).toMatchObject({
       ok: false,
       error: { code: "already_exists" },
