@@ -64,7 +64,7 @@ evolve(request: FuelRequest | null, event: RequestEvent): FuelRequest
 - `RequestCommand` is one of: RaiseRequests (the multi-product form), CreateForStation, Take, Approve, Reject, Cancel, Book (Aramco booking, Carrier, optional Delivery station), SwapCarrier, CarrierAccept, CarrierReject, RecordLoaded, CheckQr, SkipQr, RecordDelivered, RecordNotDelivered, Rebook, ConfirmReceipt, CloseVariance, BookExternalDelivery.
 - `RequestContext` carries the actor, `now`, limits (capacity tolerance, delivery variance limit, due-time hours), the station's tanks and current **Stock**, and the region owners.
 - Hidden inside: the status graph of the glossary, who may act at each status (station only while New, owner up to Accepted, swap before In transit, only Not delivered after loading), the capacity check summed across a product's **Tanks**, splitting one form into one request per product per load (ADR 0003), **Due time**, the QR comparison, **Delivery variance** and the Completed/Variance choice, and the external variant that closes at Delivered (ADR 0004).
-- A confirmed Receipt emits a `delivery_in` **Stock movement** stamped with the time of the **Dip** after unloading, so **Shift close** can pick it up (ADR 0007).
+- A confirmed Receipt lists each **Tank** it unloaded into, with dips and litres per tank, and emits one `delivery_in` **Stock movement** per tank, stamped with the time of the **Dip** after unloading, so **Shift close** can pick it up (ADR 0007).
 - Tests: a table of every status × command × actor, allowed or refused, which is the brief's definition of done for the state machine.
 
 The request's current status is a projection of its events, written by the gateway in the same transaction ([ADR 0010](../adr/0010-request-status-is-a-projection-of-its-events.md)).
@@ -191,7 +191,7 @@ The phone applies the same `decide` locally to update its SQLite copy at once, a
 | 4 Shift close | `shift-close`, `ledger`, `corrections` |
 | 5 Dashboard and reports | views, `carrier-performance`, Daily sheet |
 
-## Open questions
+## Settled details
 
-- **Receipt with several tanks of one product.** A station may have two 95 tanks. The design assumes a **Receipt** names each tank it unloaded into, with a dip before and after and litres per tank, and the `delivery_in` movements split the same way. To confirm with the client.
+- **Receipt with several tanks of one product.** A station may have two 95 tanks. A **Receipt** names each tank it unloaded into, with a dip before and after and the litres received per tank, and the `delivery_in` movements split the same way; the **Delivery variance** compares the total with **Delivered litres** (Hamed, 9 Dec 2026).
 - **Shift tank boxes.** The brief shows one box per product; stock variance is per **Tank**. The design computes per tank and the screen groups by product.
