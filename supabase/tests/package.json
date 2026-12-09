@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@okten/domain": "workspace:*",
+    "@okten/gateway": "workspace:*",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"

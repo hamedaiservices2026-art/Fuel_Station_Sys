@@ -1,0 +1,9 @@
+{
+  "imports": {
+    "@okten/domain": "../../../packages/domain/src/index.ts",
+    "@okten/contracts": "../../../packages/contracts/src/index.ts",
+    "zod": "npm:zod@^4.1.0",
+    "pg": "npm:pg@^8.16.0"
+  },
+  "unstable": ["sloppy-imports"]
+}

@@ -7,3 +7,7 @@ major_version = 16
 [auth]
 # Accounts are created by Management; nobody signs up (brief: admin-created accounts, no SMS).
 enable_signup = false
+
+[functions.commands]
+# The gateway checks the caller itself: Supabase sessions, and Driver Job links which carry no JWT.
+verify_jwt = false

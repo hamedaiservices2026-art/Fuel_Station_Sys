@@ -56,6 +56,9 @@ importers:
       '@okten/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@okten/gateway':
+        specifier: workspace:*
+        version: link:../functions/commands
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
