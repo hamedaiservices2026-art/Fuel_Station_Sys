@@ -118,7 +118,7 @@ describe("handle: accepting a command", () => {
     });
     expect(store.events.map((e) => e.type)).toEqual(["Raised"]);
     expect(store.notifications).toEqual([
-      { kind: "request_raised", requestId: R1, audience: { kind: "region_owner", stationId: S1 } },
+      { kind: "request_raised", ref: R1, audience: { kind: "region_owner", stationId: S1 } },
     ]);
   });
 

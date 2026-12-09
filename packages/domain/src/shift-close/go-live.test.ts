@@ -50,15 +50,21 @@ describe("goLive: opening readings and dips", () => {
   it("refuses a dip above capacity, fractional figures, and a station already live", () => {
     const bad = goLive(
       {
-        readings: [{ nozzleId: "n1", reading: 1.5 }, { nozzleId: "n2", reading: 55_000 }],
-        dips: [{ tankId: "t95", dip: 40_001, movementId: "m1" }, { tankId: "t91", dip: 900, movementId: "m2" }],
+        readings: [
+          { nozzleId: "n1", reading: 1.5 },
+          { nozzleId: "n2", reading: 55_000 },
+        ],
+        dips: [
+          { tankId: "t95", dip: 40_001, movementId: "m1" },
+          { tankId: "t91", dip: 900, movementId: "m2" },
+        ],
       },
       { ...ctx, alreadyLive: true },
     );
     expect(bad).toEqual({
       ok: false,
       error: [
-        { code: "already_closed", ref: null },
+        { code: "already_live", ref: null },
         { code: "invalid_reading", ref: "n1" },
         { code: "dip_above_capacity", ref: "t95" },
       ],

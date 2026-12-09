@@ -1,4 +1,4 @@
-import type { fuelRequest, ledger, regionOwnership } from "@okten/domain";
+import type { fuelRequest, ledger, regionOwnership, shiftClose } from "@okten/domain";
 
 type Actor = fuelRequest.Actor;
 
@@ -31,7 +31,8 @@ export type Audience =
 
 export interface NotificationIntent {
   kind: string;
-  requestId: string;
+  /** The request or shift the notification is about. */
+  ref: string;
   audience: Audience;
 }
 
@@ -42,14 +43,23 @@ export interface Accepted {
   requestIds: string[];
 }
 
+export interface ShiftAccepted {
+  status: "accepted";
+  commandId: string;
+  shiftId?: string;
+  stationId?: string;
+}
+
 export interface Refused {
   status: "refused";
   commandId: string | null;
   code: string;
   message: string;
+  /** For a blocked shift close: the blockers to show. */
+  details?: unknown;
 }
 
-export type Outcome = Accepted | Refused;
+export type Outcome = Accepted | ShiftAccepted | Refused;
 
 export interface StoredRequest {
   request: fuelRequest.FuelRequest;
@@ -98,8 +108,79 @@ export interface Store {
   recordRefusal(write: Omit<Write, "requests" | "movements" | "notifications">): Promise<void>;
 }
 
+/** What closing a shift needs, loaded by the store. */
+export interface ShiftSetup {
+  context: shiftClose.ShiftContext;
+  /** When the station went live; null if it has no opening figures yet. */
+  goLiveAt: Date | null;
+  /** Nozzles that have neither an earlier closed shift nor an opening reading. */
+  nozzlesWithoutOpening: string[];
+  /** The shift handed over to this one is after go-live and not closed yet. */
+  previousShiftOpen: boolean;
+  regionId: string;
+  calendar: ledger.DayCalendar;
+}
+
+export interface GoLiveSetup {
+  context: shiftClose.GoLiveContext;
+  calendar: ledger.DayCalendar;
+}
+
+type MovementRow = ledger.PostedMovement & {
+  stationId: string;
+  sourceTable: string;
+  sourceId: string;
+};
+
+export interface ShiftWrite {
+  orgId: string;
+  commandId: string;
+  type: string;
+  actor: ResolvedActor;
+  issuedAt: Date;
+  deviceId: string | null;
+  outcome: Outcome;
+  stationId: string;
+  businessDate: string;
+  shift: shiftClose.ShiftKind;
+  draft: shiftClose.ShiftDraft;
+  context: shiftClose.ShiftContext;
+  closed: shiftClose.ClosedShift;
+  movements: MovementRow[];
+  notifications: NotificationIntent[];
+}
+
+export interface GoLiveWrite {
+  orgId: string;
+  commandId: string;
+  type: string;
+  actor: ResolvedActor;
+  issuedAt: Date;
+  deviceId: string | null;
+  outcome: Outcome;
+  stationId: string;
+  at: Date;
+  input: shiftClose.GoLiveInput;
+  movements: MovementRow[];
+}
+
+/** The shift side of the store; a gateway without it refuses shift commands. */
+export interface ShiftStore {
+  loadShiftSetup(
+    orgId: string,
+    stationId: string,
+    businessDate: string,
+    shift: shiftClose.ShiftKind,
+    shiftId: string,
+  ): Promise<ShiftSetup | null>;
+  loadGoLiveSetup(orgId: string, stationId: string, at: Date): Promise<GoLiveSetup | null>;
+  commitShift(write: ShiftWrite): Promise<"committed" | "conflict">;
+  commitGoLive(write: GoLiveWrite): Promise<"committed" | "conflict">;
+}
+
 export interface GatewayPorts {
   store: Store;
+  shifts?: ShiftStore;
   actors: ActorResolver;
   clock: Clock;
 }

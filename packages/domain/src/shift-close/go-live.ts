@@ -28,7 +28,7 @@ export function goLive(
   ctx: GoLiveContext,
 ): Result<{ movements: StockMovement[] }, Blocker[]> {
   const blockers: Blocker[] = [];
-  if (ctx.alreadyLive) blockers.push({ code: "already_closed", ref: null });
+  if (ctx.alreadyLive) blockers.push({ code: "already_live", ref: null });
   for (const nozzle of ctx.nozzles) {
     const typed = input.readings.find((r) => r.nozzleId === nozzle.id);
     if (!typed) blockers.push({ code: "missing_reading", ref: nozzle.id });

@@ -1,34 +1,33 @@
-import { commandEnvelope, requestCommandPayloads, type RequestCommandType } from "@okten/contracts";
+import {
+  commandEnvelope,
+  requestCommandPayloads,
+  shiftCommandPayloads,
+  type RequestCommandType,
+} from "@okten/contracts";
 import { fuelRequest, ledger } from "@okten/domain";
 import type {
   Credentials,
   GatewayPorts,
   NotificationIntent,
   Outcome,
-  Refused,
   ResolvedActor,
   StoredRequest,
   Write,
 } from "./ports";
+import { refused } from "./outcome";
+import { handleShiftCommand } from "./shift-commands";
 
 type RequestEvent = fuelRequest.RequestEvent;
 type FuelRequest = fuelRequest.FuelRequest;
 
 const CREATION_TYPES = new Set(["RaiseRequests", "CreateForStation", "BookExternalDelivery"]);
 
-const refused = (commandId: string | null, code: string, message: string): Refused => ({
-  status: "refused",
-  commandId,
-  code,
-  message,
-});
-
 /**
  * The Command gateway: the only write path for operational data (ADR 0009). In order: check the
  * envelope, answer a repeated command id with its first answer, resolve the actor, load the state,
  * run the domain's decide, and write rows, events, movements and notifications in one commit.
  */
-export function createGateway({ store, actors, clock }: GatewayPorts) {
+export function createGateway({ store, shifts, actors, clock }: GatewayPorts) {
   return async function handle(raw: unknown, credentials: Credentials): Promise<Outcome> {
     const parsedEnvelope = commandEnvelope.safeParse(raw);
     if (!parsedEnvelope.success)
@@ -54,14 +53,19 @@ export function createGateway({ store, actors, clock }: GatewayPorts) {
       issuedAt: envelope.issuedAt,
       deviceId: envelope.deviceId,
     };
-    const refuse = async (code: string, message: string) => {
-      const outcome = refused(envelope.commandId, code, message);
+    const refuse = async (code: string, message: string, details?: unknown) => {
+      const outcome = refused(envelope.commandId, code, message, details);
       await store.recordRefusal({ ...base, outcome });
       return outcome;
     };
 
-    if (!(envelope.type in requestCommandPayloads))
+    if (envelope.type in shiftCommandPayloads) {
+      if (!shifts) return refuse("unknown_command", `Unknown command ${envelope.type}`);
+      return handleShiftCommand(envelope, resolved, base, refuse, { store, shifts, clock });
+    }
+    if (!(envelope.type in requestCommandPayloads)) {
       return refuse("unknown_command", `Unknown command ${envelope.type}`);
+    }
     const schema = requestCommandPayloads[envelope.type as RequestCommandType];
     const parsedPayload = schema.safeParse(envelope.payload);
     if (!parsedPayload.success) return refuse("invalid_payload", parsedPayload.error.message);
@@ -169,7 +173,7 @@ function notificationsFor(
 ): NotificationIntent[] {
   const out: NotificationIntent[] = [];
   const to = (kind: string, audience: NotificationIntent["audience"]) =>
-    out.push({ kind, requestId: request.id, audience });
+    out.push({ kind, ref: request.id, audience });
   const station = request.deliveryStationId;
   const owner = request.ownerId;
   for (const event of events) {

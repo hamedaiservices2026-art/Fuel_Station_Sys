@@ -95,8 +95,18 @@ insert into public.region_owners (org_id, region_id, profile_id, from_date) valu
   ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0007-000000000002', '2026-01-01'),
   ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0007-000000000003', '2026-01-01');
 
--- Opening stock at go-live, one adjustment per tank (in production the gateway's go-live command writes these).
+-- Go-live on 1 Dec 2026: opening readings and dips, and the adjustments that set stock to the
+-- dips (in production the gateway's GoLive command writes these).
+insert into public.station_go_live (station_id, org_id, at)
+select id, org_id, '2026-12-01T06:00:00+03:00' from public.stations;
+
+insert into public.opening_readings (station_id, nozzle_id, org_id, reading)
+select station_id, id, org_id, 100000 * pump_no + 10000 * nozzle_no from public.nozzles;
+
+insert into public.opening_dips (station_id, tank_id, org_id, dip)
+select station_id, id, org_id, capacity_litres / 2 from public.tanks;
+
 insert into public.stock_movements (id, org_id, station_id, tank_id, type, litres, at, business_date, posted_date, source_table, source_id)
 select gen_random_uuid(), t.org_id, t.station_id, t.id, 'adjustment', t.capacity_litres / 2,
-       '2026-12-01T06:00:00+03:00', '2026-12-01', '2026-12-01', 'go_live', t.id
+       '2026-12-01T06:00:00+03:00', '2026-12-01', '2026-12-01', 'station_go_live', t.station_id
 from public.tanks t;

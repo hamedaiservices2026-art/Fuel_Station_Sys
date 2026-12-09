@@ -401,24 +401,24 @@ async function writeNotification(tx: SqlClient, orgId: string, n: NotificationIn
       return tx.query(`${insert} p.role = 'station_supervisor' and p.station_id = $4`, [
         orgId,
         n.kind,
-        n.requestId,
+        n.ref,
         a.stationId,
       ]);
     case "carrier":
       return tx.query(`${insert} p.role = 'dispatcher' and p.carrier_id = $4`, [
         orgId,
         n.kind,
-        n.requestId,
+        n.ref,
         a.carrierId,
       ]);
     case "profile":
-      return tx.query(`${insert} p.id = $4`, [orgId, n.kind, n.requestId, a.profileId]);
+      return tx.query(`${insert} p.id = $4`, [orgId, n.kind, n.ref, a.profileId]);
     case "management":
-      return tx.query(`${insert} p.role = 'management'`, [orgId, n.kind, n.requestId]);
+      return tx.query(`${insert} p.role = 'management'`, [orgId, n.kind, n.ref]);
     case "region_owner":
       return tx.query(
         `${insert} p.id = (select app.region_owner(s.region_id) from stations s where s.id = $4)`,
-        [orgId, n.kind, n.requestId, a.stationId],
+        [orgId, n.kind, n.ref, a.stationId],
       );
   }
 }

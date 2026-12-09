@@ -81,6 +81,7 @@ export interface MoneyFigures {
 
 export type BlockerCode =
   | "already_closed"
+  | "already_live"
   | "missing_reading"
   | "invalid_reading"
   | "missing_photo"

@@ -4,3 +4,5 @@ export type * from "./ports";
 export { PostgresStore } from "./postgres-store";
 export { SqlActorResolver, hashToken } from "./actor-resolver";
 export type { SqlClient, SqlDatabase } from "./sql";
+export { PostgresShiftStore } from "./postgres-shift-store";
+export { uuidFromKey } from "./shift-commands";
