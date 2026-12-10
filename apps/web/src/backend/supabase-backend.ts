@@ -1,0 +1,320 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { shiftClose, type fuelRequest } from "@okten/domain";
+import type { Outcome } from "@okten/gateway";
+import type { Backend, Catalog, JobView, OpenShift, Profile, RequestRow } from "./types";
+
+/** Sign-in is by user code: accounts are created by Management as `<code>@okten.local` (grilling 16). */
+const emailOf = (code: string) => `${code.trim().toLowerCase()}@okten.local`;
+
+type Row = Record<string, unknown>;
+const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+const date = (v: unknown) => (v ? new Date(String(v)) : null);
+const many = (v: unknown): Row[] => (Array.isArray(v) ? v : v ? [v as Row] : []);
+
+/** A fuel_requests row with its current booking, its latest carrier job and its receipt. */
+function toRequest(r: Row): RequestRow {
+  const booking = many(r.aramco_bookings).find((b) => !b.superseded_at);
+  const jobs = many(r.carrier_jobs).sort((a, b) =>
+    String(b.assigned_at).localeCompare(String(a.assigned_at)),
+  );
+  const job = jobs.find((j) => !j.ended_at) ?? jobs[0];
+  const receipt = many(r.receipts)[0];
+  return {
+    id: String(r.id),
+    no: Number(r.no),
+    kind: r.kind as "station" | "external",
+    stationId: str(r.station_id),
+    deliveryStationId: str(r.delivery_station_id),
+    customerName: str(r.customer_name),
+    productId: String(r.product_id),
+    requestedLitres: Number(r.requested_litres),
+    neededBy: date(r.needed_by),
+    notes: str(r.notes),
+    status: r.status as fuelRequest.RequestStatus,
+    ownerId: str(r.owner_id),
+    booking: booking
+      ? {
+          bookingNo: String(booking.booking_no),
+          radNo: str(booking.rad_no),
+          terminalId: String(booking.terminal_id),
+          slotAt: date(booking.slot_at),
+          bookedLitres: Number(booking.booked_litres),
+          proofPath: str(booking.proof_path),
+        }
+      : null,
+    job: job
+      ? {
+          carrierId: String(job.carrier_id),
+          driverName: str(job.driver_name),
+          plate: str(job.plate),
+          driverMobile: str(job.driver_mobile),
+          loadedLitres: num(job.loaded_litres),
+          deliveredLitres: num(job.delivered_litres),
+          deliveryNotePath: str(job.delivery_note_path),
+          qr: (job.qr as "checked" | "skipped" | null) ?? null,
+          notDeliveredReason: (job.not_delivered_reason as fuelRequest.NotDeliveredReason) ?? null,
+          notDeliveredNote: str(job.not_delivered_note),
+        }
+      : null,
+    assignedAt: date(r.assigned_at),
+    dueAt: date(r.due_at),
+    deliveredAt: date(r.delivered_at),
+    receipt: receipt
+      ? {
+          tanks: many(receipt.receipt_tanks).map((t) => ({
+            tankId: String(t.tank_id),
+            dipBefore: Number(t.dip_before),
+            dipAfter: Number(t.dip_after),
+            receivedLitres: Number(t.received_litres),
+          })),
+          receivedLitres: Number(receipt.received_litres),
+          dipAfterAt: new Date(String(receipt.dip_after_at)),
+          deliveryVariance: Number(receipt.delivery_variance),
+        }
+      : null,
+    reason: str(r.reason),
+    reviewNote: str(r.review_note),
+  };
+}
+
+const named = (r: Row) => ({
+  id: String(r.id),
+  code: String(r.code),
+  nameAr: String(r.name_ar),
+  nameEn: String(r.name_en),
+});
+
+/**
+ * The Supabase adapter: Supabase Auth for sign-in, table and view reads under row-level security,
+ * and every write as a command to the `commands` Edge Function.
+ */
+export function createSupabaseBackend(url: string, anonKey: string): Backend {
+  const sb: SupabaseClient = createClient(url, anonKey);
+  const must = <T>(result: { data: T | null; error: { message: string } | null }): T => {
+    if (result.error) throw new Error(result.error.message);
+    return result.data as T;
+  };
+
+  async function profile(): Promise<Profile | null> {
+    const { data } = await sb.auth.getUser();
+    if (!data.user) return null;
+    const rows = must(
+      await sb
+        .from("profiles")
+        .select("id, code, full_name, role, station_id, carrier_id")
+        .eq("id", data.user.id),
+    ) as Row[];
+    const p = rows[0];
+    return p
+      ? {
+          id: String(p.id),
+          code: String(p.code),
+          fullName: String(p.full_name),
+          role: p.role as Profile["role"],
+          stationId: str(p.station_id),
+          carrierId: str(p.carrier_id),
+        }
+      : null;
+  }
+
+  return {
+    mode: "supabase",
+    async signIn(code, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: emailOf(code), password });
+      return error ? null : profile();
+    },
+    async signOut() {
+      await sb.auth.signOut();
+    },
+    me: profile,
+    async catalog(): Promise<Catalog> {
+      const [stations, products, carriers, terminals, tanks, nozzles, methods] = await Promise.all([
+        sb.from("stations").select("*").eq("active", true).order("code"),
+        sb.from("products").select("*").order("code"),
+        sb.from("carriers").select("*").order("code"),
+        sb.from("terminals").select("*").order("code"),
+        sb.from("tanks").select("*").eq("active", true).order("code"),
+        sb.from("nozzles").select("*").eq("active", true).order("pump_no").order("nozzle_no"),
+        sb.from("payment_methods").select("*").order("sort"),
+      ]).then((results) => results.map((r) => must(r) as Row[]));
+      return {
+        stations: (stations ?? []).map((s) => ({
+          ...named(s),
+          regionId: String(s.region_id),
+          qrCode: String(s.qr_code),
+          terminalId: String(s.terminal_id),
+          morningStart: String(s.morning_start).slice(0, 5),
+          nightStart: String(s.night_start).slice(0, 5),
+        })),
+        products: (products ?? []).map((p) => ({
+          ...named(p),
+          defaultLoadLitres: Number(p.default_load_litres),
+        })),
+        carriers: (carriers ?? []).map(named),
+        terminals: (terminals ?? []).map(named),
+        tanks: (tanks ?? []).map((t) => ({
+          id: String(t.id),
+          stationId: String(t.station_id),
+          productId: String(t.product_id),
+          code: String(t.code),
+          capacityLitres: Number(t.capacity_litres),
+        })),
+        nozzles: (nozzles ?? []).map((n) => ({
+          id: String(n.id),
+          stationId: String(n.station_id),
+          tankId: String(n.tank_id),
+          pumpNo: Number(n.pump_no),
+          nozzleNo: Number(n.nozzle_no),
+        })),
+        paymentMethods: (methods ?? []).map(named),
+      };
+    },
+    async requests() {
+      const rows = must(
+        await sb
+          .from("fuel_requests")
+          .select("*, aramco_bookings(*), carrier_jobs(*), receipts(*, receipt_tanks(*))")
+          .order("no", { ascending: false })
+          .limit(500),
+      ) as Row[];
+      return rows.map(toRequest);
+    },
+    async stock(stationId) {
+      const rows = must(
+        await sb.from("tank_stock").select("tank_id, stock_litres").eq("station_id", stationId),
+      ) as Row[];
+      return rows.map((r) => ({ tankId: String(r.tank_id), litres: Number(r.stock_litres) }));
+    },
+    async openShift(stationId): Promise<OpenShift> {
+      const [station, last, live, nozzles, tanks, prices, limits] = await Promise.all([
+        sb.from("stations").select("morning_start, night_start").eq("id", stationId).single(),
+        sb
+          .from("shifts")
+          .select("business_date, shift")
+          .eq("station_id", stationId)
+          .order("ends_at", { ascending: false })
+          .limit(1),
+        sb.from("station_go_live").select("at").eq("station_id", stationId),
+        sb.from("nozzle_handover").select("nozzle_id, previous").eq("station_id", stationId),
+        sb.from("tank_handover").select("tank_id, opening").eq("station_id", stationId),
+        sb.from("product_prices").select("product_id, price_halalas, valid_from"),
+        sb.from("settings").select("key, value"),
+      ]);
+      const s = must(station) as Row;
+      const times = {
+        morningStart: String(s.morning_start).slice(0, 5),
+        nightStart: String(s.night_start).slice(0, 5),
+      };
+      const lastRow = (must(last) as Row[])[0];
+      const goLive = (must(live) as Row[])[0];
+      if (!lastRow && !goLive) throw new Error("not_live");
+      const next = lastRow
+        ? shiftClose.nextShift(String(lastRow.business_date), lastRow.shift as shiftClose.ShiftKind)
+        : shiftClose.shiftAt(new Date(String(goLive?.at)), times);
+      const { start, end } = shiftClose.shiftHours(next.businessDate, next.shift, times);
+
+      const catalogTanks = must(
+        await sb
+          .from("tanks")
+          .select("id, product_id, capacity_litres")
+          .eq("station_id", stationId),
+      ) as Row[];
+      const nozzleTanks = must(
+        await sb.from("nozzles").select("id, tank_id").eq("station_id", stationId),
+      ) as Row[];
+      const receipts = must(
+        await sb
+          .from("uncounted_receipt_tanks")
+          .select("tank_id, received_litres, dip_after_at")
+          .eq("station_id", stationId)
+          .lt("dip_after_at", end.toISOString()),
+      ) as Row[];
+      const draft = must(
+        await sb
+          .from("shift_drafts")
+          .select("draft")
+          .eq("station_id", stationId)
+          .eq("business_date", next.businessDate)
+          .eq("shift", next.shift),
+      ) as Row[];
+      const setting = (key: string, fallback: number) =>
+        Number((must(limits) as Row[]).find((r) => r.key === key)?.value ?? fallback);
+      const d = shiftClose.DEFAULT_SHIFT_LIMITS;
+      const openings = must(tanks) as Row[];
+      return {
+        ...next,
+        draft: (draft[0]?.draft as shiftClose.ShiftDraft | undefined) ?? null,
+        context: {
+          shiftId: crypto.randomUUID(),
+          start,
+          end,
+          alreadyClosed: false,
+          nozzles: (must(nozzles) as Row[]).map((n) => ({
+            id: String(n.nozzle_id),
+            tankId: String(nozzleTanks.find((x) => x.id === n.nozzle_id)?.tank_id),
+            previous: Number(n.previous),
+          })),
+          tanks: catalogTanks
+            .filter((t) => openings.some((o) => o.tank_id === t.id))
+            .map((t) => ({
+              id: String(t.id),
+              productId: String(t.product_id),
+              capacityLitres: Number(t.capacity_litres),
+              opening: Number(openings.find((o) => o.tank_id === t.id)?.opening ?? 0),
+            })),
+          receipts: receipts
+            .filter((r) => catalogTanks.some((t) => t.id === r.tank_id))
+            .map((r) => ({
+              tankId: String(r.tank_id),
+              litres: Number(r.received_litres),
+              // A late receipt (after an early close) counts in this shift: move it to the start.
+              at: new Date(Math.max(start.getTime(), Date.parse(String(r.dip_after_at)))),
+            })),
+          prices: (must(prices) as Row[]).map((p) => ({
+            productId: String(p.product_id),
+            priceHalalas: Number(p.price_halalas),
+            validFrom: new Date(String(p.valid_from)),
+          })),
+          limits: {
+            tankVarianceBasisPoints: setting("tank_variance_bp", d.tankVarianceBasisPoints),
+            tankVarianceMinLitres: setting("tank_variance_min_litres", d.tankVarianceMinLitres),
+            unusualReadingLitres: setting("unusual_reading_litres", d.unusualReadingLitres),
+          },
+        },
+      };
+    },
+    async jobForLink(token) {
+      const data = must(await sb.rpc("job_for_link", { token }));
+      return (data as JobView | null) ?? null;
+    },
+    async uploadPhoto(folder, file) {
+      const path = `${folder}/${crypto.randomUUID()}-${file.name}`;
+      must(await sb.storage.from("photos").upload(path, file));
+      return path;
+    },
+    async send(type, payload, jobLink): Promise<Outcome> {
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        apikey: anonKey,
+      };
+      if (jobLink) headers["x-job-link"] = jobLink;
+      else {
+        const { data } = await sb.auth.getSession();
+        if (data.session) headers.authorization = `Bearer ${data.session.access_token}`;
+      }
+      const res = await fetch(`${url}/functions/v1/commands`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          commandId: crypto.randomUUID(),
+          type,
+          payload,
+          issuedAt: new Date().toISOString(),
+          deviceId: "web",
+        }),
+      });
+      return (await res.json()) as Outcome;
+    },
+  };
+}

@@ -1,0 +1,353 @@
+import { ledger, shiftClose } from "@okten/domain";
+import {
+  createGateway,
+  hashToken,
+  MemoryStore,
+  type ActorResolver,
+  type Credentials,
+  type JobLinkStore,
+  type Outcome,
+  type ResolvedActor,
+  type ShiftSetup,
+  type ShiftStore,
+  type ShiftWrite,
+} from "@okten/gateway";
+import type { Backend, JobView, OpenShift, Profile, RequestRow } from "../types";
+import {
+  catalog,
+  DEMO_PASSWORD,
+  openingDip,
+  openingReading,
+  prices,
+  profiles,
+  regionOwners,
+} from "./seed";
+
+const ORG = "00000000-0000-0000-0000-000000000001";
+const CALENDAR: ledger.DayCalendar = { morningStart: "06:00", lockedDays: new Set<string>() };
+/** A carrier job is open, and its Job link works, until delivery or the job ends. */
+const OPEN_JOB = new Set(["assigned", "accepted", "in_transit"]);
+
+type ClosedShift = Pick<ShiftWrite, "stationId" | "businessDate" | "shift" | "context" | "closed">;
+
+/**
+ * The demo backend: the real Command gateway and domain code, run in the browser over in-memory
+ * data seeded like supabase/seed.sql. Nothing is saved; a reload starts again. Stations went live
+ * at the start of the shift before the current one, so there is a shift ready to close.
+ */
+export function createDemoBackend(clock: { now(): Date } = { now: () => new Date() }): Backend {
+  const store = new MemoryStore({
+    stations: catalog.stations.map((s) => ({
+      id: s.id,
+      regionId: s.regionId,
+      qrCode: s.qrCode,
+      terminalId: s.terminalId,
+      tanks: catalog.tanks
+        .filter((t) => t.stationId === s.id)
+        .map((t) => ({ id: t.id, productId: t.productId, capacityLitres: t.capacityLitres })),
+    })),
+    regionOwners,
+    calendar: CALENDAR,
+  });
+  const times = { morningStart: "06:00", nightStart: "18:00" };
+  const current = shiftClose.shiftAt(clock.now(), times);
+  const first = shiftClose.previousShift(current.businessDate, current.shift);
+  const goLiveAt = shiftClose.shiftHours(first.businessDate, first.shift, times).start;
+
+  const closedShifts: ClosedShift[] = [];
+  const countedReceipts = new Set<string>();
+  const drafts = new Map<string, shiftClose.ShiftDraft>();
+  const shiftMovements: ShiftWrite["movements"] = [];
+  const links = new Map<string, { requestId: string; revoked: boolean }>();
+  let signedIn: Profile | null = null;
+  const key = (stationId: string, date: string, shift: string) => `${stationId}|${date}|${shift}`;
+
+  const lastClosed = (stationId: string, before: Date) =>
+    closedShifts
+      .filter((s) => s.stationId === stationId && s.context.end <= before)
+      .sort((a, b) => b.context.end.getTime() - a.context.end.getTime())[0];
+
+  const shifts: ShiftStore = {
+    async loadShiftSetup(
+      _org,
+      stationId,
+      businessDate,
+      shift,
+      shiftId,
+    ): Promise<ShiftSetup | null> {
+      if (!catalog.stations.some((s) => s.id === stationId)) return null;
+      const { start, end } = shiftClose.shiftHours(businessDate, shift, times);
+      const before = lastClosed(stationId, new Date(start.getTime() + 1));
+      const tanks = catalog.tanks.filter((t) => t.stationId === stationId);
+      // Receipts no closed shift counted, up to this shift's end (late ones move into it).
+      const receipts = [...store.requests.values()].flatMap(({ request }) =>
+        request.deliveryStationId === stationId &&
+        request.receipt &&
+        !countedReceipts.has(request.id) &&
+        request.receipt.dipAfterAt >= goLiveAt &&
+        request.receipt.dipAfterAt < end
+          ? request.receipt.tanks.map((t) => ({
+              tankId: t.tankId,
+              litres: t.receivedLitres,
+              at: new Date(
+                Math.max(start.getTime(), (request.receipt?.dipAfterAt as Date).getTime()),
+              ),
+            }))
+          : [],
+      );
+      const prev = shiftClose.previousShift(businessDate, shift);
+      const prevStart = shiftClose.shiftHours(prev.businessDate, prev.shift, times).start;
+      const isClosed = (date: string, kind: string) =>
+        closedShifts.some(
+          (s) => s.stationId === stationId && s.businessDate === date && s.shift === kind,
+        );
+      return {
+        context: {
+          shiftId,
+          start,
+          end,
+          alreadyClosed: isClosed(businessDate, shift),
+          nozzles: catalog.nozzles
+            .filter((n) => n.stationId === stationId)
+            .map((n) => ({
+              id: n.id,
+              tankId: n.tankId,
+              previous:
+                before?.closed.nozzles.find((x) => x.nozzleId === n.id)?.current ??
+                openingReading(n),
+            })),
+          tanks: tanks.map((t) => ({
+            id: t.id,
+            productId: t.productId,
+            capacityLitres: t.capacityLitres,
+            opening: before?.closed.tanks.find((x) => x.tankId === t.id)?.dip ?? openingDip(t),
+          })),
+          receipts,
+          prices,
+          limits: shiftClose.DEFAULT_SHIFT_LIMITS,
+        },
+        goLiveAt,
+        nozzlesWithoutOpening: [],
+        previousShiftOpen: prevStart >= goLiveAt && !isClosed(prev.businessDate, prev.shift),
+        regionId: catalog.stations.find((s) => s.id === stationId)?.regionId ?? "",
+        calendar: CALENDAR,
+      };
+    },
+    async commitShift(write) {
+      closedShifts.push(write);
+      for (const { request } of store.requests.values()) {
+        const at = request.receipt?.dipAfterAt;
+        if (request.deliveryStationId === write.stationId && at && at < write.context.end)
+          countedReceipts.add(request.id);
+      }
+      shiftMovements.push(...write.movements);
+      drafts.delete(key(write.stationId, write.businessDate, write.shift));
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+    async findClosedShiftId(_org, stationId, businessDate, shift) {
+      return (
+        closedShifts.find(
+          (s) => s.stationId === stationId && s.businessDate === businessDate && s.shift === shift,
+        )?.context.shiftId ?? null
+      );
+    },
+    async saveDraft(write) {
+      drafts.set(key(write.stationId, write.businessDate, write.shift), write.draft);
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+    // Go-live and corrections are not part of the demo yet.
+    async loadGoLiveSetup() {
+      return null;
+    },
+    async loadClosedShift() {
+      return null;
+    },
+    async commitGoLive() {
+      return "conflict";
+    },
+    async commitCorrection() {
+      return "conflict";
+    },
+    async commitCorrectionRequest(write) {
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+  };
+
+  const jobLinks: JobLinkStore = {
+    async openJobOf(_org, requestId) {
+      const request = store.requests.get(requestId)?.request;
+      if (!request?.job || !OPEN_JOB.has(request.status)) return null;
+      return { carrierJobId: requestId, carrierId: request.job.carrierId, status: request.status };
+    },
+    async commitJobLink(write) {
+      for (const link of links.values())
+        if (link.requestId === write.carrierJobId) link.revoked = true;
+      links.set(write.tokenHash, { requestId: write.carrierJobId, revoked: false });
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+  };
+
+  const linkedRequest = async (token: string) => {
+    const link = links.get(await hashToken(token));
+    const request = link && !link.revoked ? store.requests.get(link.requestId)?.request : null;
+    return request && OPEN_JOB.has(request.status) ? request : null;
+  };
+
+  const actors: ActorResolver = {
+    async resolve(credentials: Credentials): Promise<ResolvedActor | null> {
+      if (credentials.kind === "job_link") {
+        const request = await linkedRequest(credentials.token);
+        return request
+          ? { orgId: ORG, profileId: null, actor: { kind: "driver", requestId: request.id } }
+          : null;
+      }
+      const p = profiles.find((x) => x.id === credentials.userId);
+      if (!p) return null;
+      const base = { orgId: ORG, profileId: p.id };
+      switch (p.role) {
+        case "management":
+          return { ...base, actor: { kind: "management", profileId: p.id } };
+        case "movement_supervisor":
+          return {
+            ...base,
+            actor: {
+              kind: "movement_supervisor",
+              profileId: p.id,
+              canChangeDeliveryStation: p.canChangeDeliveryStation,
+            },
+          };
+        case "station_supervisor":
+          return {
+            ...base,
+            actor: { kind: "station_supervisor", profileId: p.id, stationId: p.stationId ?? "" },
+          };
+        case "dispatcher":
+          return {
+            ...base,
+            actor: { kind: "dispatcher", profileId: p.id, carrierId: p.carrierId ?? "" },
+          };
+      }
+    },
+  };
+
+  const handle = createGateway({ store, shifts, jobLinks, actors, clock });
+
+  const rows = (): RequestRow[] =>
+    [...store.requests.values()].map(({ request }, i) => ({ ...request, no: 1001 + i })).reverse();
+
+  /** What row-level security would show the signed-in user. */
+  const visible = (r: RequestRow, me: Profile) => {
+    switch (me.role) {
+      case "management":
+        return true;
+      case "station_supervisor":
+        return r.deliveryStationId === me.stationId || r.stationId === me.stationId;
+      case "dispatcher":
+        return r.job?.carrierId === me.carrierId;
+      case "movement_supervisor":
+        // Build note default 11: movement supervisors read every request; Take checks the region.
+        return true;
+    }
+  };
+
+  return {
+    mode: "demo",
+    async signIn(code, password) {
+      const p = profiles.find((x) => x.code.toLowerCase() === code.trim().toLowerCase());
+      signedIn = p && password === DEMO_PASSWORD ? p : null;
+      return signedIn;
+    },
+    async signOut() {
+      signedIn = null;
+    },
+    async me() {
+      return signedIn;
+    },
+    async catalog() {
+      return catalog;
+    },
+    async requests() {
+      const me = signedIn;
+      return me ? rows().filter((r) => visible(r, me)) : [];
+    },
+    async stock(stationId) {
+      const moved = [...store.movements, ...shiftMovements];
+      return catalog.tanks
+        .filter((t) => t.stationId === stationId)
+        .map((t) => ({
+          tankId: t.id,
+          litres:
+            openingDip(t) +
+            moved.filter((m) => m.tankId === t.id).reduce((sum, m) => sum + m.litres, 0),
+        }));
+    },
+    async openShift(stationId): Promise<OpenShift> {
+      const last = lastClosed(stationId, new Date(8.64e15));
+      const next = last
+        ? shiftClose.nextShift(last.businessDate, last.shift)
+        : shiftClose.shiftAt(goLiveAt, times);
+      const setup = await shifts.loadShiftSetup(
+        ORG,
+        stationId,
+        next.businessDate,
+        next.shift,
+        crypto.randomUUID(),
+      );
+      if (!setup) throw new Error("Unknown station");
+      return {
+        ...next,
+        context: setup.context,
+        draft: drafts.get(key(stationId, next.businessDate, next.shift)) ?? null,
+      };
+    },
+    async jobForLink(token): Promise<JobView | null> {
+      const r = await linkedRequest(token);
+      if (!r) return null;
+      const station = catalog.stations.find((s) => s.id === r.deliveryStationId);
+      return {
+        requestId: r.id,
+        no: rows().find((x) => x.id === r.id)?.no ?? 0,
+        status: r.status,
+        productCode: catalog.products.find((p) => p.id === r.productId)?.code ?? "",
+        requestedLitres: r.requestedLitres,
+        station: station
+          ? { code: station.code, nameAr: station.nameAr, nameEn: station.nameEn }
+          : null,
+        customerName: r.customerName,
+        bookingNo: r.booking?.bookingNo ?? null,
+        bookedLitres: r.booking?.bookedLitres ?? null,
+        driverName: r.job?.driverName ?? null,
+        plate: r.job?.plate ?? null,
+        loadedLitres: r.job?.loadedLitres ?? null,
+        deliveredLitres: r.job?.deliveredLitres ?? null,
+        qr: r.job?.qr ?? null,
+      };
+    },
+    async uploadPhoto(folder, file) {
+      return `demo/${folder}/${crypto.randomUUID()}-${file.name}`;
+    },
+    async send(type, payload, jobLink): Promise<Outcome> {
+      const credentials: Credentials | null = jobLink
+        ? { kind: "job_link", token: jobLink }
+        : signedIn
+          ? { kind: "session", userId: signedIn.id }
+          : null;
+      if (!credentials)
+        return { status: "refused", commandId: null, code: "unauthenticated", message: "Sign in" };
+      return handle(
+        {
+          commandId: crypto.randomUUID(),
+          type,
+          payload,
+          issuedAt: clock.now().toISOString(),
+          deviceId: "demo",
+        },
+        credentials,
+      );
+    },
+  };
+}
