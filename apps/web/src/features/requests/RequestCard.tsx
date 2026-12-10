@@ -3,7 +3,7 @@ import { fuelRequest } from "@okten/domain";
 import type { Catalog, Profile, RequestRow } from "../../backend/types";
 import { useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
-import { Field, Num, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";
+import { Field, Num, QueuedNote, RefusalNote, RouteStrip, StatusPill } from "../../app/ui";
 import { actionsFor } from "./actions";
 import { CapacityWarning } from "./CapacityWarning";
 import { ConfirmReceiptForm } from "./ConfirmReceiptForm";
@@ -76,7 +76,7 @@ export function RequestCard({
   };
 
   return (
-    <div className="card" data-testid={`request-${r.no}`}>
+    <div className="card rq" data-testid={`request-${r.no}`}>
       <div className="row">
         <span className="mut sm">
           #<Num>{r.no || "—"}</Num>
@@ -88,9 +88,11 @@ export function RequestCard({
         </span>
       </div>
       <div className="rq-t">
-        {product?.code} · <Num>{fmtLitres(r.requestedLitres)}</Num> {t("litres")}
+        <span className="plate">{product?.code}</span> <Num>{fmtLitres(r.requestedLitres)}</Num>{" "}
+        {t("litres")}
         {station && <span className="mut"> · {name(station)}</span>}
       </div>
+      <RouteStrip status={r.status} />
       <div className="meta">
         {r.booking && (
           <span>

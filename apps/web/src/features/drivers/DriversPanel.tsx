@@ -30,11 +30,12 @@ export function DriversPanel() {
       {drivers.isLoading ? (
         <p className="mut">{t("loading")}</p>
       ) : (
-        <table className="t">
+        <table className="t stack">
           <thead>
             <tr>
-              <th>{t("userCode")}</th>
-              <th>{t("fullName")}</th>
+              <th>
+                {t("userCode")} · {t("fullName")}
+              </th>
               <th>{t("mobile")}</th>
               <th>{t("active")}</th>
               <th />
@@ -58,15 +59,19 @@ function DriverLine({ driver: d }: { driver: DriverRow }) {
   return (
     <>
       <tr>
-        <td className="mono">{d.code}</td>
-        <td>{d.fullName}</td>
-        <td className="num">{d.phone}</td>
-        <td>
+        <td className="lead">
+          <span className="mono">{d.code}</span>
+          <b>{d.fullName}</b>
+        </td>
+        <td className="num" data-label={t("mobile")}>
+          {d.phone}
+        </td>
+        <td data-label={t("active")}>
           <span className={`pill ${d.active ? "ok" : ""}`}>
             {t(d.active ? "active" : "retired")}
           </span>
         </td>
-        <td>
+        <td className="wide">
           {d.active && (
             <div className="acts">
               <button
@@ -88,7 +93,7 @@ function DriverLine({ driver: d }: { driver: DriverRow }) {
       </tr>
       {(password !== null || refusal) && (
         <tr>
-          <td colSpan={5}>
+          <td colSpan={4} className="wide">
             {password !== null && (
               <form
                 className="form"

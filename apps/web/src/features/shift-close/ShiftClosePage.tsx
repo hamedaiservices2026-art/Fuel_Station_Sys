@@ -4,6 +4,7 @@ import { shiftClose } from "@okten/domain";
 import type { Catalog, OpenShift } from "../../backend/types";
 import { useBackend, useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtSar, fmtTime, useName, useT } from "../../app/i18n";
+import { Icon } from "../../app/brand";
 import { Field, RefusalNote } from "../../app/ui";
 import { shelvePhoto } from "../../offline/photos";
 
@@ -115,7 +116,7 @@ function ShiftForm({
       <div className="card">
         <h3>{t("nozzle")}</h3>
         <div className="tw">
-          <table className="t">
+          <table className="t stack">
             <thead>
               <tr>
                 <th>{t("nozzle")}</th>
@@ -131,13 +132,23 @@ function ShiftForm({
                 const reading = draft.readings.find((r) => r.nozzleId === n.id);
                 const figures = preview.nozzles.find((x) => x.nozzleId === n.id);
                 return (
-                  <tr key={n.id}>
-                    <td>
-                      {t("pump")} {nozzle?.pumpNo} / {nozzle?.nozzleNo} ·{" "}
+                  <tr
+                    key={n.id}
+                    className={reading?.current !== undefined && reading?.photoPath ? "done" : ""}
+                  >
+                    <td className="lead">
+                      <span className="plate" title={t("pump")}>
+                        <span className="num">
+                          {nozzle?.pumpNo}/{nozzle?.nozzleNo}
+                        </span>
+                      </span>{" "}
+                      <span className="sr">{t("pump")} </span>
                       <b>{productOf(n.tankId)?.code}</b>
                     </td>
-                    <td className="num">{fmtLitres(n.previous)}</td>
-                    <td>
+                    <td className="num" data-label={t("previousReading")}>
+                      {fmtLitres(n.previous)}
+                    </td>
+                    <td data-label={t("currentReading")}>
                       <input
                         aria-label={`${t("currentReading")} ${nozzle?.pumpNo}/${nozzle?.nozzleNo}`}
                         inputMode="numeric"
@@ -145,23 +156,26 @@ function ShiftForm({
                         onChange={(e) => setReading(n.id, { current: whole(e.target.value) })}
                       />
                     </td>
-                    <td>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        aria-label={`${t("photo")} ${nozzle?.pumpNo}/${nozzle?.nozzleNo}`}
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (file)
-                            setReading(n.id, {
-                              photoPath: shelvePhoto("meters", file),
-                            });
-                        }}
-                      />
-                      {reading?.photoPath && <span className="pill ok">✓</span>}
+                    <td data-label={t("photo")}>
+                      <label className={`photo ${reading?.photoPath ? "has" : ""}`}>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          aria-label={`${t("photo")} ${nozzle?.pumpNo}/${nozzle?.nozzleNo}`}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file)
+                              setReading(n.id, {
+                                photoPath: shelvePhoto("meters", file),
+                              });
+                          }}
+                        />
+                        <Icon name={reading?.photoPath ? "check" : "camera"} size={20} />
+                        <span>{t("photo")}</span>
+                      </label>
                     </td>
-                    <td className="num">
+                    <td className="num" data-label={t("dispensed")}>
                       {figures?.dispensed ?? "–"}
                       {figures?.unusual && <span className="pill warn">{t("unusual")}</span>}
                     </td>
@@ -176,7 +190,7 @@ function ShiftForm({
       <div className="card">
         <h3>{t("tank")}</h3>
         <div className="tw">
-          <table className="t">
+          <table className="t stack">
             <thead>
               <tr>
                 <th>{t("tank")}</th>
@@ -191,14 +205,23 @@ function ShiftForm({
             <tbody>
               {preview.tanks.map((k) => (
                 <tr key={k.tankId}>
-                  <td>
-                    {tankOf(k.tankId)?.code} · <b>{productOf(k.tankId)?.code}</b>
+                  <td className="lead">
+                    <span className="plate">{tankOf(k.tankId)?.code}</span>{" "}
+                    <b>{productOf(k.tankId)?.code}</b>
                   </td>
-                  <td className="num">{fmtLitres(k.opening)}</td>
-                  <td className="num">{fmtLitres(k.received)}</td>
-                  <td className="num">{fmtLitres(k.dispensed)}</td>
-                  <td className="num">{fmtLitres(k.book)}</td>
-                  <td>
+                  <td className="num" data-label={t("opening")}>
+                    {fmtLitres(k.opening)}
+                  </td>
+                  <td className="num" data-label={t("received")}>
+                    {fmtLitres(k.received)}
+                  </td>
+                  <td className="num" data-label={t("dispensed")}>
+                    {fmtLitres(k.dispensed)}
+                  </td>
+                  <td className="num" data-label={t("book")}>
+                    {fmtLitres(k.book)}
+                  </td>
+                  <td data-label={t("dip")} className="wide">
                     <input
                       aria-label={`${t("dip")} ${tankOf(k.tankId)?.code}`}
                       inputMode="numeric"
@@ -206,7 +229,9 @@ function ShiftForm({
                       onChange={(e) => setDip(k.tankId, whole(e.target.value))}
                     />
                   </td>
-                  <td className={k.red ? "neg num" : "num"}>{k.stockVariance ?? "–"}</td>
+                  <td className={k.red ? "neg num" : "num"} data-label={t("stockVariance")}>
+                    {k.stockVariance ?? "–"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -266,7 +291,7 @@ function ShiftForm({
       {open.closedWaiting && !message && <div className="note i">{t("shiftClosedWaiting")}</div>}
       {message && <div className="note s">{message}</div>}
       <RefusalNote refusal={command.refusal} />
-      <div className="acts">
+      <div className="acts sticky-acts">
         <button
           className="btn gh"
           disabled={command.pending}

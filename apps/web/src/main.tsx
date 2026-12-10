@@ -8,6 +8,15 @@ import { LangProvider } from "./app/i18n";
 import { createDemoBackend } from "./backend/demo/demo-backend";
 import { createSupabaseBackend } from "./backend/supabase-backend";
 import { KEPT_FOR_MS, keptReadsPersister } from "./offline/kept-reads";
+// Okten's site faces, bundled so the installed app has them with no signal.
+import "@fontsource/lexend-deca/latin-400.css";
+import "@fontsource/lexend-deca/latin-500.css";
+import "@fontsource/lexend-deca/latin-600.css";
+import "@fontsource/noto-sans-arabic/arabic-400.css";
+import "@fontsource/noto-sans-arabic/arabic-600.css";
+import "@fontsource/noto-sans-arabic/arabic-700.css";
+import "@fontsource/noto-kufi-arabic/arabic-600.css";
+import "@fontsource/noto-kufi-arabic/arabic-700.css";
 import "./app/styles.css";
 
 // With Supabase settings the app talks to the real project; without them it runs the demo.
