@@ -34,7 +34,11 @@ const people: Record<string, ResolvedActor> = {
   },
 };
 const links: Record<string, ResolvedActor> = {
-  "token-r1": { orgId: ORG, profileId: null, actor: { kind: "driver", requestId: R1 } },
+  "token-r1": {
+    orgId: ORG,
+    profileId: null,
+    actor: { kind: "driver", via: "link", requestId: R1 },
+  },
 };
 
 const session = (name: keyof typeof people): Credentials => ({ kind: "session", userId: name });

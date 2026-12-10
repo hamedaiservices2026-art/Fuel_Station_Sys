@@ -7,6 +7,7 @@ import {
   type RequestCommand,
   type RequestContext,
   type RequestEvent,
+  type DriverFacts,
   type StationFacts,
 } from "./types";
 import type { RegionOwnerRow } from "../region-ownership";
@@ -42,6 +43,38 @@ export const stations: Record<string, StationFacts> = {
   },
 };
 
+/** Driver accounts made by the carriers' dispatchers (release 2). */
+export const drivers: Record<string, DriverFacts> = {
+  "drv-saleh": {
+    id: "drv-saleh",
+    carrierId: "carrier-a",
+    fullName: "Saleh",
+    mobile: "0501111111",
+    active: true,
+  },
+  "drv-fahad": {
+    id: "drv-fahad",
+    carrierId: "carrier-a",
+    fullName: "Fahad",
+    mobile: "0502222222",
+    active: true,
+  },
+  "drv-old": {
+    id: "drv-old",
+    carrierId: "carrier-a",
+    fullName: "Old",
+    mobile: "0503333333",
+    active: false,
+  },
+  "drv-b": {
+    id: "drv-b",
+    carrierId: "carrier-b",
+    fullName: "Badr",
+    mobile: "0504444444",
+    active: true,
+  },
+};
+
 export const regionOwners: RegionOwnerRow[] = [
   { regionId: "eastern", profileId: "ahmed", fromDate: "2026-01-01", toDate: null, isCover: false },
   { regionId: "western", profileId: "omar", fromDate: "2026-01-01", toDate: null, isCover: false },
@@ -55,8 +88,9 @@ export const actors = {
   admin: { kind: "management", profileId: "admin" },
   carrierA: { kind: "dispatcher", profileId: "disp-a", carrierId: "carrier-a" },
   carrierB: { kind: "dispatcher", profileId: "disp-b", carrierId: "carrier-b" },
-  driverR1: { kind: "driver", requestId: "r1" },
-  driverOther: { kind: "driver", requestId: "r-other" },
+  driverR1: { kind: "driver", via: "link", requestId: "r1" },
+  driverOther: { kind: "driver", via: "link", requestId: "r-other" },
+  saleh: { kind: "driver", via: "account", profileId: "drv-saleh", carrierId: "carrier-a" },
 } satisfies Record<string, Actor>;
 
 export function ctx(actor: Actor, now: Date = NOW): RequestContext {
@@ -65,6 +99,7 @@ export function ctx(actor: Actor, now: Date = NOW): RequestContext {
     now,
     limits: DEFAULT_REQUEST_LIMITS,
     station: (id) => stations[id],
+    driver: (id) => drivers[id],
     regionOwners,
   };
 }

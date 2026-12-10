@@ -56,6 +56,16 @@ export class SqlActorResolver implements ActorResolver {
             ...base,
             actor: { kind: "dispatcher", profileId: p.id, carrierId: p.carrier_id as string },
           };
+        case "driver":
+          return {
+            ...base,
+            actor: {
+              kind: "driver",
+              via: "account",
+              profileId: p.id,
+              carrierId: p.carrier_id as string,
+            },
+          };
         default:
           return null;
       }
@@ -70,7 +80,7 @@ export class SqlActorResolver implements ActorResolver {
       ? {
           orgId: link.org_id,
           profileId: null,
-          actor: { kind: "driver", requestId: link.request_id },
+          actor: { kind: "driver", via: "link", requestId: link.request_id },
         }
       : null;
   }

@@ -16,13 +16,26 @@ export type RequestStatus =
   | "variance"
   | "cancelled";
 
-/** Who is acting. A Driver is not a user: a Job link resolves to this actor for one request. */
+/**
+ * Who is acting. A Driver acts either through a Job link, which resolves to an actor for one
+ * request, or (release 2) signed in with an account their carrier's dispatcher made.
+ */
 export type Actor =
   | { kind: "station_supervisor"; profileId: string; stationId: string }
   | { kind: "movement_supervisor"; profileId: string; canChangeDeliveryStation: boolean }
   | { kind: "management"; profileId: string }
   | { kind: "dispatcher"; profileId: string; carrierId: string }
-  | { kind: "driver"; requestId: string };
+  | { kind: "driver"; via: "link"; requestId: string }
+  | { kind: "driver"; via: "account"; profileId: string; carrierId: string };
+
+/** A driver account, as the gateway loads it for a command that names one. */
+export interface DriverFacts {
+  id: string;
+  carrierId: string;
+  fullName: string;
+  mobile: string;
+  active: boolean;
+}
 
 export const NOT_DELIVERED_REASONS = [
   "station_closed",
@@ -46,6 +59,8 @@ export interface AramcoBooking {
 
 export interface CarrierJob {
   carrierId: string;
+  /** The Driver's account, when the dispatcher picked one; null for a typed driver (Job link). */
+  driverId: string | null;
   driverName: string | null;
   plate: string | null;
   driverMobile: string | null;
@@ -146,7 +161,15 @@ export type RequestCommand =
   | { type: "Cancel"; reason: string | null }
   | { type: "Book"; booking: BookingInput; carrierId: string; deliveryStationId?: string }
   | { type: "SwapCarrier"; carrierId: string }
-  | { type: "CarrierAccept"; driverName: string; plate: string; driverMobile: string }
+  | {
+      type: "CarrierAccept";
+      plate: string;
+      /** A driver account of the carrier; when given, name and mobile come from it. */
+      driverId?: string | null;
+      driverName?: string;
+      driverMobile?: string;
+    }
+  | { type: "AssignDriver"; driverId: string; plate: string }
   | { type: "CarrierReject"; reason: string }
   | { type: "RecordLoaded"; loadedLitres: Litres }
   | { type: "CheckQr"; code: string }
@@ -205,6 +228,8 @@ export interface RequestContext {
   limits: RequestLimits;
   /** Look up a station's facts; the gateway loads the ones a command names. */
   station: (stationId: string) => StationFacts | undefined;
+  /** Look up a driver account; the gateway loads the one a command names. */
+  driver: (profileId: string) => DriverFacts | undefined;
   regionOwners: readonly RegionOwnerRow[];
 }
 
@@ -247,7 +272,20 @@ export type RequestEvent = EventBase &
         dueAt: Instant;
       }
     | { type: "CarrierSwapped"; carrierId: string; dueAt: Instant }
-    | { type: "CarrierAccepted"; driverName: string; plate: string; driverMobile: string }
+    | {
+        type: "CarrierAccepted";
+        driverId?: string | null;
+        driverName: string;
+        plate: string;
+        driverMobile: string;
+      }
+    | {
+        type: "DriverAssigned";
+        driverId: string;
+        driverName: string;
+        plate: string;
+        driverMobile: string;
+      }
     | { type: "CarrierRejected"; reason: string }
     | { type: "Loaded"; loadedLitres: Litres }
     | { type: "QrChecked" }
@@ -288,7 +326,8 @@ export type RefusalCode =
   | "wrong_station"
   | "plate_mismatch"
   | "qr_required"
-  | "same_carrier";
+  | "same_carrier"
+  | "driver_unavailable";
 
 export interface Refusal {
   code: RefusalCode;

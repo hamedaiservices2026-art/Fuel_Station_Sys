@@ -53,7 +53,19 @@ export const requestCommandPayloads = {
   Cancel: z.object({ requestId: id, reason: z.string().nullable() }),
   Book: z.object({ requestId: id, booking, carrierId: id, deliveryStationId: id.optional() }),
   SwapCarrier: z.object({ requestId: id, carrierId: id }),
-  CarrierAccept: z.object({ requestId: id, driverName: text, plate: text, driverMobile: text }),
+  /** With a driver account (release 2) name and mobile come from it; otherwise they are typed. */
+  CarrierAccept: z
+    .object({
+      requestId: id,
+      plate: text,
+      driverId: id.nullable().optional(),
+      driverName: z.string().trim().optional(),
+      driverMobile: z.string().trim().optional(),
+    })
+    .refine((p) => !!p.driverId || (!!p.driverName && !!p.driverMobile), {
+      message: "Pick a driver, or type the driver's name and mobile",
+    }),
+  AssignDriver: z.object({ requestId: id, driverId: id, plate: text }),
   CarrierReject: z.object({ requestId: id, reason: text }),
   RecordLoaded: z.object({ requestId: id, loadedLitres: litres }),
   CheckQr: z.object({ requestId: id, code: text }),

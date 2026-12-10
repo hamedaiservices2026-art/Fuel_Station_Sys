@@ -97,6 +97,8 @@ export interface Store {
   findOutcome(commandId: string): Promise<Outcome | null>;
   loadRequest(orgId: string, requestId: string): Promise<StoredRequest | null>;
   loadStation(orgId: string, stationId: string): Promise<fuelRequest.StationFacts | undefined>;
+  /** A driver account of the organization (release 2). */
+  loadDriver(orgId: string, profileId: string): Promise<fuelRequest.DriverFacts | undefined>;
   /** The station a tank belongs to, for posting movements. */
   stationOfTank(orgId: string, tankId: string): Promise<string | undefined>;
   loadRegionOwners(orgId: string): Promise<regionOwnership.RegionOwnerRow[]>;

@@ -28,3 +28,15 @@ export const userPayloads = {
 } as const;
 
 export type UserCommandType = keyof typeof userPayloads;
+
+/**
+ * Driver accounts (release 2): a carrier's dispatcher makes and retires its own drivers
+ * (grilling decision 4). Same sign-in as everyone: code and password.
+ */
+export const driverPayloads = {
+  CreateDriver: z.object({ code, fullName: text, mobile: text, password }),
+  ResetDriverPassword: z.object({ profileId: id, password }),
+  RetireDriver: z.object({ profileId: id }),
+} as const;
+
+export type DriverCommandType = keyof typeof driverPayloads;

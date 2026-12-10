@@ -66,6 +66,15 @@ export class PostgresStore implements Store {
     };
   }
 
+  async loadDriver(orgId: string, profileId: string): Promise<fuelRequest.DriverFacts | undefined> {
+    const { rows } = await this.db.query<fuelRequest.DriverFacts>(
+      `select id, carrier_id as "carrierId", full_name as "fullName", coalesce(phone, '') as mobile, active
+       from profiles where org_id = $1 and id = $2 and role = 'driver'`,
+      [orgId, profileId],
+    );
+    return rows[0];
+  }
+
   async stationOfTank(orgId: string, tankId: string): Promise<string | undefined> {
     const { rows } = await this.db.query<{ station_id: string }>(
       "select station_id from tanks where org_id = $1 and id = $2",
@@ -292,8 +301,28 @@ async function project(
       break;
     case "CarrierAccepted":
       await tx.query(
-        `update carrier_jobs set responded_at = $2, response = 'accepted', driver_name = $3, plate = $4, driver_mobile = $5 where ${openJob}`,
-        [request.id, event.at, event.driverName, event.plate, event.driverMobile],
+        `update carrier_jobs set responded_at = $2, response = 'accepted', driver_name = $3, plate = $4, driver_mobile = $5,
+           driver_id = $6 where ${openJob}`,
+        [
+          request.id,
+          event.at,
+          event.driverName,
+          event.plate,
+          event.driverMobile,
+          event.driverId ?? null,
+        ],
+      );
+      break;
+    case "DriverAssigned":
+      // The old driver's Job links stop working: the job now belongs to the new driver.
+      await tx.query(
+        `update job_links set revoked_at = $2 where revoked_at is null
+           and carrier_job_id in (select id from carrier_jobs where ${openJob})`,
+        [request.id, event.at],
+      );
+      await tx.query(
+        `update carrier_jobs set driver_id = $2, driver_name = $3, plate = $4, driver_mobile = $5 where ${openJob}`,
+        [request.id, event.driverId, event.driverName, event.plate, event.driverMobile],
       );
       break;
     case "CarrierRejected":

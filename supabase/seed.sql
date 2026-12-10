@@ -78,7 +78,11 @@ with users (id, code, full_name, role, station_id, carrier_id, can_change) as (v
   ('00000000-0000-0000-0007-000000000005'::uuid, 'ST-002', 'Supervisor OKT-002', 'station_supervisor', '00000000-0000-0000-0003-000000000002'::uuid, null, false),
   ('00000000-0000-0000-0007-000000000006'::uuid, 'ST-003', 'Supervisor OKT-003', 'station_supervisor', '00000000-0000-0000-0003-000000000003'::uuid, null, false),
   ('00000000-0000-0000-0007-000000000007'::uuid, 'CAR-A', 'Dispatcher Carrier A', 'dispatcher', null, '00000000-0000-0000-0004-000000000001'::uuid, false),
-  ('00000000-0000-0000-0007-000000000008'::uuid, 'CAR-B', 'Dispatcher Carrier B', 'dispatcher', null, '00000000-0000-0000-0004-000000000002'::uuid, false)
+  ('00000000-0000-0000-0007-000000000008'::uuid, 'CAR-B', 'Dispatcher Carrier B', 'dispatcher', null, '00000000-0000-0000-0004-000000000002'::uuid, false),
+  -- Driver accounts (release 2): two of carrier A, one of carrier B.
+  ('00000000-0000-0000-0007-000000000009'::uuid, 'DRV-A1', 'Saleh (Carrier A)', 'driver', null, '00000000-0000-0000-0004-000000000001'::uuid, false),
+  ('00000000-0000-0000-0007-000000000010'::uuid, 'DRV-A2', 'Fahad (Carrier A)', 'driver', null, '00000000-0000-0000-0004-000000000001'::uuid, false),
+  ('00000000-0000-0000-0007-000000000011'::uuid, 'DRV-B1', 'Badr (Carrier B)', 'driver', null, '00000000-0000-0000-0004-000000000002'::uuid, false)
 ), auth_rows as (
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
