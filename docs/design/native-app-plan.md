@@ -44,8 +44,10 @@ The app changes no business rule, no database table and no gateway command. Offi
 4. **Station supervisor screens**: Station, Raise request, Confirm receipt, and Shift close.
 5. **The Android build** in GitHub Actions, and a check on an Android emulator where the container allows it.
 
-## Questions for Hamed
+## Answers (Hamed, 10 Dec 2026)
 
-1. Has Okten started on the Apple (D-U-N-S) and Google Play developer accounts? The app can be tested on Android without them, but not on iPhones.
-2. Is "Okten Fuel" the right app name?
-3. Should station supervisors also see past shifts on the phone, or is the web enough for that?
+1. **Store accounts**: Okten starts on the Apple (D-U-N-S) and Google Play accounts now. Until they exist, the app is tested on Android with the APK.
+2. **Name**: "Okten Fuel" (default 78 stands).
+3. **Past shifts** stay on the web; the phone closes today's shift (default 66 stands). A read-only list can come after the pilot if supervisors ask.
+4. **Job links** stay as the fallback for stand-in drivers without an account (release 2 question 2).
+5. **Push messages** wait for the store accounts, then one setup covers the web app and both native apps (release 2 default 61, default 76). Until then the in-app bell is enough for a pilot.
