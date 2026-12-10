@@ -16,10 +16,10 @@ import type {
   OpenShift,
   Profile,
   RequestRow,
-} from "../backend/types";
-import { OFFLINE_TYPES, scopeOf } from "../offline/commands";
+} from "@okten/client";
+import { OFFLINE_TYPES, scopeOf } from "@okten/client";
 import { IdbOutboxStore } from "../offline/idb-store";
-import { actorOf, applyLocally, patchJobView } from "../offline/local";
+import { actorOf, applyLocally, patchJobView } from "@okten/client";
 import {
   createOutbox,
   MemoryOutboxStore,
@@ -27,8 +27,8 @@ import {
   type Outbox,
   type OutboxItem,
   type Submitted,
-} from "../offline/outbox";
-import { takePhotos } from "../offline/photos";
+} from "@okten/client";
+import { takePhotos } from "@okten/client";
 
 const BackendContext = createContext<Backend | null>(null);
 

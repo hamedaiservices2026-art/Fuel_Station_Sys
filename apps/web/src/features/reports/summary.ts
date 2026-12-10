@@ -1,4 +1,4 @@
-import type { ClosedShiftRecord } from "../../backend/types";
+import type { ClosedShiftRecord } from "@okten/client";
 import { evaluate } from "../shifts/ShiftFigures";
 
 /** One station's Business day (or any set of shifts), added up. Money is null without access to it. */

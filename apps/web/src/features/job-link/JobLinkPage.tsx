@@ -4,9 +4,9 @@ import { fuelRequest } from "@okten/domain";
 import { useBackend, useCommand, useOutboxSync } from "../../app/backend-context";
 import { fmtLitres, LangSwitch, useName, useT } from "../../app/i18n";
 import { Field, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";
-import type { JobView } from "../../backend/types";
+import type { JobView } from "@okten/client";
 import { OutboxBar } from "../../offline/OutboxBar";
-import { shelvePhoto } from "../../offline/photos";
+import { shelvePhoto } from "@okten/client";
 
 /**
  * The Driver's page, opened from a Job link with no account (ADR 0005): record loading, check the

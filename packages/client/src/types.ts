@@ -1,6 +1,6 @@
 import type { fuelRequest, shiftClose } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
-import type { Envelope } from "../offline/outbox";
+import type { Envelope } from "./offline/outbox";
 
 export type Role =
   "management" | "movement_supervisor" | "station_supervisor" | "dispatcher" | "driver";

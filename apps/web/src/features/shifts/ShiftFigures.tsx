@@ -1,7 +1,7 @@
 import { shiftClose } from "@okten/domain";
 import { fmtLitres, fmtSar, useName, useT } from "../../app/i18n";
 import { Num } from "../../app/ui";
-import type { Catalog, ClosedShiftRecord } from "../../backend/types";
+import type { Catalog, ClosedShiftRecord } from "@okten/client";
 
 /** A closed shift's figures, recomputed from its effective inputs with the domain. */
 export function evaluate(record: ClosedShiftRecord): shiftClose.ShiftEvaluation {

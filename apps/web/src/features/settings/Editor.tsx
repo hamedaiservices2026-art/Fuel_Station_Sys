@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBackend } from "../../app/backend-context";
 import { useT } from "../../app/i18n";
 import { Field } from "../../app/ui";
-import type { SettingKind, SettingRows } from "../../backend/types";
+import type { SettingKind, SettingRows } from "@okten/client";
 
 type Draft = Record<string, unknown>;
 

@@ -1,7 +1,7 @@
 import { requestCommandPayloads, type RequestCommandType } from "@okten/contracts";
 import { fuelRequest } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
-import type { Catalog, DriverRow, JobView, Profile, RequestRow } from "../backend/types";
+import type { Catalog, DriverRow, JobView, Profile, RequestRow } from "../types";
 
 type Refused = Extract<Outcome, { status: "refused" }>;
 

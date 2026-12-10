@@ -29,6 +29,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@okten/client':
+        specifier: workspace:*
+        version: link:../../packages/client
       '@okten/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -38,6 +41,9 @@ importers:
       '@okten/gateway':
         specifier: workspace:*
         version: link:../../supabase/functions/commands
+      '@okten/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@supabase/supabase-js':
         specifier: ^2.120.0
         version: 2.120.0
@@ -94,6 +100,21 @@ importers:
         specifier: ^2.0.0
         version: 2.0.0(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4))(workbox-build@7.4.1)(workbox-window@7.4.1)
 
+  packages/client:
+    dependencies:
+      '@okten/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@okten/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@okten/gateway':
+        specifier: workspace:*
+        version: link:../../supabase/functions/commands
+      '@supabase/supabase-js':
+        specifier: ^2.120.0
+        version: 2.120.0
+
   packages/contracts:
     dependencies:
       zod:
@@ -101,6 +122,8 @@ importers:
         version: 4.6.7
 
   packages/domain: {}
+
+  packages/i18n: {}
 
   supabase/functions/commands:
     dependencies:

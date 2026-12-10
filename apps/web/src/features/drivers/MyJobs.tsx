@@ -1,6 +1,6 @@
 import { useCommand } from "../../app/backend-context";
 import { useT } from "../../app/i18n";
-import type { Catalog, JobView, RequestRow } from "../../backend/types";
+import type { Catalog, JobView, RequestRow } from "@okten/client";
 import { DriverJobSteps } from "../job-link/JobLinkPage";
 
 /** Jobs a signed-in driver still has steps on: accepted (load) or in transit (QR, deliver). */

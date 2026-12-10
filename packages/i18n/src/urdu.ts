@@ -1,4 +1,4 @@
-import type { StringKey } from "./i18n";
+import type { StringKey } from "./strings";
 
 /**
  * Urdu (اردو), right-to-left like Arabic. Written for station and carrier staff; a native speaker

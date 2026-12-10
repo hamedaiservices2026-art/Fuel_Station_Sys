@@ -1,0 +1,20 @@
+{
+  "name": "@okten/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./demo": "./src/demo/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@okten/contracts": "workspace:*",
+    "@okten/domain": "workspace:*",
+    "@okten/gateway": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}

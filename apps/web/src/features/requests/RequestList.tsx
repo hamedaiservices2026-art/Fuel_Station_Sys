@@ -1,4 +1,4 @@
-import type { Catalog, Profile, RequestRow } from "../../backend/types";
+import type { Catalog, Profile, RequestRow } from "@okten/client";
 import { useT } from "../../app/i18n";
 import { FINISHED, waitsFor } from "./actions";
 import { RequestCard } from "./RequestCard";

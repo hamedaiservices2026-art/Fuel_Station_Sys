@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Catalog, RequestRow } from "../../backend/types";
+import type { Catalog, RequestRow } from "@okten/client";
 import { useCommand } from "../../app/backend-context";
 import { fmtLitres, useT } from "../../app/i18n";
 import { Field, Num, RefusalNote } from "../../app/ui";

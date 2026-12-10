@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { shiftClose } from "@okten/domain";
-import type { Catalog, OpenShift } from "../../backend/types";
+import type { Catalog, OpenShift } from "@okten/client";
 import { useBackend, useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtSar, fmtTime, useName, useT } from "../../app/i18n";
 import { Field, RefusalNote } from "../../app/ui";
-import { shelvePhoto } from "../../offline/photos";
+import { shelvePhoto } from "@okten/client";
 
 /** The station's next shift to close: readings, dips and takings, previewed by the domain. */
 export function ShiftClosePage({ stationId, catalog }: { stationId: string; catalog: Catalog }) {

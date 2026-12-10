@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useBackend, useCatalog, useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
 import { Num, RefusalNote } from "../../app/ui";
-import type { Station } from "../../backend/types";
+import type { Station } from "@okten/client";
 
 export function useGoLiveAt(stationId: string) {
   const backend = useBackend();

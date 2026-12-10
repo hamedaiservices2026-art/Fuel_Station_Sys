@@ -4,7 +4,7 @@ import { corrections, ledger } from "@okten/domain";
 import { useBackend, useCommand } from "../../app/backend-context";
 import { fmtTime, useName, useT } from "../../app/i18n";
 import { Field, Num, RefusalNote } from "../../app/ui";
-import type { Catalog, ClosedShiftRecord, Profile } from "../../backend/types";
+import type { Catalog, ClosedShiftRecord, Profile } from "@okten/client";
 import { ShiftFigures, type CorrectTarget } from "./ShiftFigures";
 
 export const todayBusinessDay = () => ledger.businessDayOf(new Date(), { morningStart: "06:00" });

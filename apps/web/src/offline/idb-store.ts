@@ -1,5 +1,5 @@
 import { createStore, del, set, values, type UseStore } from "idb-keyval";
-import type { OutboxItem, OutboxStore } from "./outbox";
+import type { OutboxItem, OutboxStore } from "@okten/client";
 
 /** The outbox on the phone: one IndexedDB row per command, photos (Blobs) included. */
 export class IdbOutboxStore implements OutboxStore {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fuelRequest } from "@okten/domain";
-import type { Catalog, Profile, RequestRow } from "../../backend/types";
+import type { Catalog, Profile, RequestRow } from "@okten/client";
 import { useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
 import { Field, Num, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";

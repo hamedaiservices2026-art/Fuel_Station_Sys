@@ -1,4 +1,4 @@
-import type { Catalog, ClosedShiftRecord } from "../../backend/types";
+import type { Catalog, ClosedShiftRecord } from "@okten/client";
 import { summarize, type DaySummary } from "./summary";
 
 export type Cell = string | number | null;

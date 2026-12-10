@@ -11,9 +11,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@okten/client": "workspace:*",
     "@okten/contracts": "workspace:*",
     "@okten/domain": "workspace:*",
     "@okten/gateway": "workspace:*",
+    "@okten/i18n": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/query-async-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",

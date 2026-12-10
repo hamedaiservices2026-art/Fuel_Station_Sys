@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { shiftClose, type fuelRequest } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
-import { OfflineError, type Envelope } from "../offline/outbox";
+import { OfflineError, type Envelope } from "./offline/outbox";
 import type {
   Backend,
   Catalog,

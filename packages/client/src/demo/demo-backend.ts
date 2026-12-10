@@ -14,7 +14,7 @@ import {
   type ShiftWrite,
 } from "@okten/gateway";
 import { emailOf, type NewProfile, type UserStore } from "@okten/gateway";
-import { OfflineError, type Envelope } from "../../offline/outbox";
+import { OfflineError, type Envelope } from "../offline/outbox";
 import type {
   Backend,
   Catalog,

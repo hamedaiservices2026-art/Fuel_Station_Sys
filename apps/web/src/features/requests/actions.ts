@@ -1,5 +1,5 @@
 import { fuelRequest } from "@okten/domain";
-import type { Profile, RequestRow } from "../../backend/types";
+import type { Profile, RequestRow } from "@okten/client";
 
 /** Commands that are not in the domain's ALLOWED_FROM table but act on an existing request. */
 const LINKABLE = ["accepted", "in_transit"];

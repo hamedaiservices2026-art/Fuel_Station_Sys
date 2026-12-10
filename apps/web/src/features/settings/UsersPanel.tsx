@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useCommand } from "../../app/backend-context";
 import { useName, useT } from "../../app/i18n";
 import { Field, RefusalNote } from "../../app/ui";
-import type { Role, SettingsData } from "../../backend/types";
+import type { Role, SettingsData } from "@okten/client";
 import { Editor } from "./Editor";
 
 const ROLES: Role[] = ["management", "movement_supervisor", "station_supervisor", "dispatcher"];

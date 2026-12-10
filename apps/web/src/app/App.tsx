@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Profile } from "../backend/types";
+import type { Profile } from "@okten/client";
 import { DriversPanel } from "../features/drivers/DriversPanel";
 import { MyJobs } from "../features/drivers/MyJobs";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";

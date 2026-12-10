@@ -1,5 +1,5 @@
 import { fuelRequest } from "@okten/domain";
-import type { Catalog, RequestRow } from "../../backend/types";
+import type { Catalog, RequestRow } from "@okten/client";
 import { useStock } from "../../app/backend-context";
 import { fmtLitres, useT } from "../../app/i18n";
 

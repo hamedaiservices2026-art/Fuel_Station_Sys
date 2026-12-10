@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fuelRequest } from "@okten/domain";
 import { stationFacts } from "../requests/CapacityWarning";
-import type { Catalog } from "../../backend/types";
+import type { Catalog } from "@okten/client";
 import { useCommand, useStock } from "../../app/backend-context";
 import { useName, useT } from "../../app/i18n";
 import { QueuedNote, RefusalNote } from "../../app/ui";
