@@ -183,4 +183,30 @@ describe("demo backend", () => {
     expect((await backend.catalog()).stations.some((s) => s.id === station.id)).toBe(false);
     expect((await backend.settings()).stations.some((s) => s.id === station.id)).toBe(true);
   });
+
+  it("tells the region's movement supervisor about a new request, until it is read", async () => {
+    const backend = createDemoBackend({ now: () => NOW });
+    await backend.signIn("ST-001", DEMO_PASSWORD);
+    await backend.send("RaiseRequests", {
+      stationId: station.id,
+      neededBy: null,
+      notes: null,
+      lines: [
+        {
+          productId: p95.id,
+          litresPerLoad: 32_000,
+          currentBalance: 20_000,
+          requestIds: [crypto.randomUUID()],
+        },
+      ],
+    });
+    expect(await backend.notifications()).toEqual([]);
+    await backend.signIn("MS-CENT", DEMO_PASSWORD);
+    expect(await backend.notifications()).toEqual([]);
+    await backend.signIn("MS-EAST", DEMO_PASSWORD);
+    const [notice] = await backend.notifications();
+    expect(notice).toMatchObject({ kind: "request_raised", readAt: null });
+    await backend.markRead([need(notice).id]);
+    expect((await backend.notifications())[0]?.readAt).not.toBeNull();
+  });
 });

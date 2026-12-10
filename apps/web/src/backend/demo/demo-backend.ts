@@ -4,6 +4,7 @@ import {
   hashToken,
   MemoryStore,
   type ActorResolver,
+  type Audience,
   type Credentials,
   type JobLinkStore,
   type Outcome,
@@ -17,6 +18,7 @@ import type {
   Backend,
   Catalog,
   JobView,
+  Notice,
   OpenShift,
   Profile,
   RequestRow,
@@ -374,6 +376,32 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
 
   const handle = createGateway({ store, shifts, jobLinks, users, actors, clock });
 
+  const notices: ({ id: string; createdAt: Date; readBy: Set<string> } | undefined)[] = [];
+  /** Who a notification reaches, as the Postgres store resolves an audience. */
+  const reaches = (audience: Audience, me: Profile): boolean => {
+    switch (audience.kind) {
+      case "station":
+        return me.role === "station_supervisor" && me.stationId === audience.stationId;
+      case "carrier":
+        return me.role === "dispatcher" && me.carrierId === audience.carrierId;
+      case "profile":
+        return me.id === audience.profileId;
+      case "management":
+        return me.role === "management";
+      case "region_owner": {
+        const regionId = catalog.stations.find((s) => s.id === audience.stationId)?.regionId;
+        const today = clock.now().toISOString().slice(0, 10);
+        return regionOwners.some(
+          (o) =>
+            o.regionId === regionId &&
+            o.profileId === me.id &&
+            o.fromDate <= today &&
+            (o.toDate === null || o.toDate >= today),
+        );
+      }
+    }
+  };
+
   const rows = (): RequestRow[] =>
     [...store.requests.values()].map(({ request }, i) => ({ ...request, no: 1001 + i })).reverse();
 
@@ -485,6 +513,31 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
         list.push({ ...structuredClone(row), id: crypto.randomUUID() });
       }
       rebuild();
+    },
+    async notifications(): Promise<Notice[]> {
+      const me = signedIn;
+      if (!me) return [];
+      // The demo keeps the gateway's notification intents; each is stamped when first seen.
+      store.notifications.forEach((n, i) => {
+        if (!notices[i])
+          notices[i] = { id: crypto.randomUUID(), createdAt: clock.now(), readBy: new Set() };
+      });
+      return store.notifications
+        .map((n, i) => ({ n, meta: notices[i] as NonNullable<(typeof notices)[number]> }))
+        .filter(({ n }) => reaches(n.audience, me))
+        .map(({ n, meta }) => ({
+          id: meta.id,
+          kind: n.kind,
+          ref: n.ref,
+          createdAt: meta.createdAt,
+          readAt: meta.readBy.has(me.id) ? meta.createdAt : null,
+        }))
+        .reverse();
+    },
+    async markRead(ids) {
+      const me = signedIn;
+      if (!me) return;
+      for (const meta of notices) if (meta && ids.includes(meta.id)) meta.readBy.add(me.id);
     },
     async goLiveAt(stationId) {
       // Every demo station is live; go-live itself is shown on a real project only.

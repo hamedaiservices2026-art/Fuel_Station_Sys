@@ -301,6 +301,30 @@ const strings = {
   createForStation: ["طلب لمحطة", "Create for station"],
   externalDelivery: ["تسليم لعميل خارجي", "External delivery"],
   customerName: ["اسم العميل", "Customer name"],
+  notifications: ["التنبيهات", "Notifications"],
+  noNotifications: ["لا توجد تنبيهات", "No notifications"],
+  n_request_raised: [
+    "طلب وقود جديد من محطة في منطقتك",
+    "New fuel request from a station in your region",
+  ],
+  n_request_created_for_station: [
+    "أُنشئ طلب وقود لمحطتك",
+    "A fuel request was created for your station",
+  ],
+  n_request_rejected: ["رُفض طلب وقود لمحطتك", "A fuel request for your station was rejected"],
+  n_request_cancelled: ["أُلغي طلب وقود لمحطتك", "A fuel request for your station was cancelled"],
+  n_job_assigned: ["مهمة نقل جديدة لشركتك", "A new carrier job for your company"],
+  n_carrier_rejected: ["رفضت شركة النقل المهمة", "The carrier rejected the job"],
+  n_delivery_waiting_receipt: [
+    "وصلت شحنة وتنتظر تأكيد الاستلام",
+    "A delivery arrived and waits for receipt",
+  ],
+  n_not_delivered: ["لم تُسلَّم شحنة", "A delivery was not made"],
+  n_delivery_variance: ["فرق تسليم فوق الحد", "A delivery variance above the limit"],
+  n_cash_gap: ["فرق نقدية في وردية مغلقة", "A cash gap in a closed shift"],
+  n_tank_variance: ["فرق مخزون في وردية مغلقة", "A stock variance in a closed shift"],
+  n_correction_requested: ["طلبت محطة تصحيح وردية", "A station asked for a shift correction"],
+  n_shift_corrected: ["صُحّحت وردية لمحطتك", "A shift of your station was corrected"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../backend/types";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";
+import { NotificationBell } from "../features/notifications/NotificationBell";
 import { OfficeForms } from "../features/requests/OfficeForms";
 import { RequestList } from "../features/requests/RequestList";
 import { GoLiveForm, useGoLiveAt } from "../features/settings/GoLivePanel";
@@ -88,7 +89,10 @@ function Shell({ me }: { me: Profile }) {
       <div>
         <div className="top">
           <h2>{t(tab)}</h2>
-          {backend.mode === "demo" && <span className="pill warn">Demo</span>}
+          <div className="row">
+            {backend.mode === "demo" && <span className="pill warn">Demo</span>}
+            <NotificationBell />
+          </div>
         </div>
         <main>
           {tab === "tabSettings" ? (

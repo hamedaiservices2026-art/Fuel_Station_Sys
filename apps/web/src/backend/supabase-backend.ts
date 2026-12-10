@@ -5,6 +5,7 @@ import type {
   Backend,
   Catalog,
   JobView,
+  Notice,
   OpenShift,
   Profile,
   RequestRow,
@@ -394,6 +395,32 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
           .eq("id", data.user?.id ?? ""),
       ) as Row[];
       must(await table.insert({ ...values, org_id: me[0]?.org_id }));
+    },
+    async notifications(): Promise<Notice[]> {
+      const rows = must(
+        await sb
+          .from("notifications")
+          .select("id, kind, ref, created_at, read_at")
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ) as Row[];
+      return rows.map((n) => ({
+        id: String(n.id),
+        kind: String(n.kind),
+        ref: str(n.ref),
+        createdAt: new Date(String(n.created_at)),
+        readAt: n.read_at ? new Date(String(n.read_at)) : null,
+      }));
+    },
+    async markRead(ids) {
+      if (ids.length === 0) return;
+      must(
+        await sb
+          .from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .in("id", ids)
+          .is("read_at", null),
+      );
     },
     async goLiveAt(stationId) {
       const rows = must(

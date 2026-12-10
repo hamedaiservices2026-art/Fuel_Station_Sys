@@ -94,6 +94,15 @@ export interface TankStock {
   litres: number;
 }
 
+/** Something that happened for this user, newest first. `ref` is the request or shift it is about. */
+export interface Notice {
+  id: string;
+  kind: string;
+  ref: string | null;
+  createdAt: Date;
+  readAt: Date | null;
+}
+
 /** One editable settings row per kind; a row without an id is new. Times are "HH:MM". */
 export interface SettingRows {
   region: { code: string; nameAr: string; nameEn: string };
@@ -190,6 +199,10 @@ export interface Backend {
    * security, not commands: the database lets only Management write them, and audits every change.
    */
   saveSetting<K extends SettingKind>(kind: K, row: SettingRows[K] & { id?: string }): Promise<void>;
+  /** The signed-in user's notifications, newest first (the last 100). */
+  notifications(): Promise<Notice[]>;
+  /** Mark these of the user's notifications read. */
+  markRead(ids: string[]): Promise<void>;
   /** When the station went live, or null before its opening figures are in. */
   goLiveAt(stationId: string): Promise<Date | null>;
 }

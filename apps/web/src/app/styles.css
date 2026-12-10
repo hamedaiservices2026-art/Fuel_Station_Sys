@@ -521,3 +521,34 @@ select.lang {
   padding: 4px 8px;
   font-size: 12px;
 }
+
+/* Notifications: a bell in the top bar and its list. */
+.bell {
+  position: relative;
+}
+.bell-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 40px;
+  width: min(360px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 10;
+  box-shadow: 0 12px 32px #0b1e3a30;
+}
+.bell-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bell-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bd);
+  font-size: 13px;
+}
+.bell-list li.new span:first-child {
+  font-weight: 700;
+}
