@@ -48,7 +48,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # The runner's own Android SDK (ANDROID_HOME); Gradle fetches any missing platform.
       - run: pnpm install --frozen-lockfile
       - name: Generate the Android project
         working-directory: apps/mobile
