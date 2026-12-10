@@ -19,6 +19,8 @@ export const urdu: Record<StringKey, string> = {
   railSub: "فیول آپریشنز",
   menu: "مینو",
   room: "خالی گنجائش",
+  demoBannerApp:
+    "ڈیمو: ڈیٹا صرف اسی فون پر ہے اور محفوظ نہیں ہوتا۔ ہر اکاؤنٹ کا پاس ورڈ: okten-demo",
   loadLess: "ایک لوڈ کم",
   loadMore: "ایک لوڈ اور",
   loading: "لوڈ ہو رہا ہے…",

@@ -49,6 +49,9 @@ const emptyDraft = (open: OpenShift): shiftClose.ShiftDraft => ({
   takings: [],
 });
 
+/** A date and time that does not break across lines. */
+const keep = (text: string) => text.replace(/ /g, "\u00a0");
+
 const whole = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\D/g, "")));
 
 function ShiftForm({
@@ -115,8 +118,10 @@ function ShiftForm({
             {t("shift")} {t(open.shift)}
           </H>
           <Txt style={{ fontSize: 14, color: C.mut }}>
-            {t("businessDay")} {open.businessDate} · {fmtTime(context.start)} →{" "}
-            {fmtTime(context.end)}
+            {t("businessDay")} {open.businessDate}
+          </Txt>
+          <Txt kind="latin" style={{ fontSize: 14, color: C.mut, writingDirection: "ltr" }}>
+            {keep(fmtTime(context.start))} → {keep(fmtTime(context.end))}
           </Txt>
           <Field label={t("attendants")} value={attendants} onChangeText={setAttendants} />
         </Card>
@@ -244,14 +249,10 @@ function ShiftForm({
         style={{
           flexDirection: "row",
           gap: 8,
-          marginHorizontal: 12,
-          marginBottom: 8,
           padding: 10,
           backgroundColor: C.card,
-          borderWidth: 1,
+          borderTopWidth: 1,
           borderColor: C.line,
-          borderRadius: 14,
-          boxShadow: "0 10px 30px -10px rgba(29, 24, 56, 0.35)",
         }}
       >
         <Button

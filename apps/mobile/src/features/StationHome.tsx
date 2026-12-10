@@ -21,6 +21,7 @@ import {
   Screen,
   Section,
   StatusPill,
+  Stepper,
   T,
   Txt,
 } from "../ui/kit";
@@ -319,15 +320,12 @@ function RaiseRequest({ stationId, catalog }: { stationId: string; catalog: Cata
               <Plate>{p.code}</Plate>
               <T bold>{name(p)}</T>
             </View>
+            <Stepper
+              label={`${t("loads")} ${p.code}`}
+              value={Number(line(p.id).loads)}
+              onChange={(n) => set(p.id, "loads", String(n))}
+            />
             <Row>
-              <View style={{ flex: 1 }}>
-                <Field
-                  label={`${t("loads")} ${p.code}`}
-                  keyboardType="number-pad"
-                  value={line(p.id).loads}
-                  onChangeText={(v) => set(p.id, "loads", v)}
-                />
-              </View>
               <View style={{ flex: 1 }}>
                 <Field
                   label={t("litresPerLoad")}
@@ -336,13 +334,15 @@ function RaiseRequest({ stationId, catalog }: { stationId: string; catalog: Cata
                   onChangeText={(v) => set(p.id, "litres", v)}
                 />
               </View>
+              <View style={{ flex: 1 }}>
+                <Field
+                  label={`${t("currentBalance")} ${p.code}`}
+                  keyboardType="number-pad"
+                  value={line(p.id).balance}
+                  onChangeText={(v) => set(p.id, "balance", v)}
+                />
+              </View>
             </Row>
-            <Field
-              label={`${t("currentBalance")} ${p.code}`}
-              keyboardType="number-pad"
-              value={line(p.id).balance}
-              onChangeText={(v) => set(p.id, "balance", v)}
-            />
           </View>
         ))}
         <Field label={t("notes")} value={notes} onChangeText={setNotes} />

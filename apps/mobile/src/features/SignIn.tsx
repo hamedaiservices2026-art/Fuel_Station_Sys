@@ -53,7 +53,7 @@ export function SignIn() {
         <Txt weight={700} kind="head" style={{ fontSize: 26, color: C.indigo }}>
           {t("signIn")}
         </Txt>
-        {backend.mode === "demo" && <Note tone="info">{t("demoBanner")}</Note>}
+        {backend.mode === "demo" && <Note tone="info">{t("demoBannerApp")}</Note>}
         <Field
           label={t("userCode")}
           value={code}

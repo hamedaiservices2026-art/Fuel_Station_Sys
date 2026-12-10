@@ -261,7 +261,15 @@ const st = StyleSheet.create({
     paddingHorizontal: 12,
     alignSelf: "flex-start",
   },
-  strip: { paddingHorizontal: 12, paddingTop: 10, gap: 6 },
+  strip: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 8,
+    gap: 6,
+    backgroundColor: C.bg,
+    borderBottomWidth: 1,
+    borderColor: C.line,
+  },
   nav: {
     flexDirection: "row",
     backgroundColor: C.indigo,

@@ -19,6 +19,10 @@ export const strings = {
   railSub: ["تشغيل الوقود", "Fuel operations"],
   menu: ["القائمة", "Menu"],
   room: ["مساحة فارغة", "Room"],
+  demoBannerApp: [
+    "تجريبي: البيانات على هذا الهاتف فقط ولا تُحفظ. كلمة المرور لكل حساب: okten-demo",
+    "Demo: data lives on this phone only and is not saved. Password for every account: okten-demo",
+  ],
   loadLess: ["حمولة أقل", "One load fewer"],
   loadMore: ["حمولة أخرى", "One more load"],
   loading: ["جارٍ التحميل…", "Loading…"],

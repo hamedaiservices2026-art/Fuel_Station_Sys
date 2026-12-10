@@ -34,10 +34,15 @@ export function Txt({
   numberOfLines?: number;
 }) {
   const { lang } = useLang();
+  // Urdu Naskh needs more room between lines (web: line-height 1.75).
+  const flat =
+    lang === "ur" && kind !== "latin" ? (StyleSheet.flatten([s.tx, style]) as TextStyle) : null;
+  const urdu =
+    flat && flat.lineHeight === undefined ? { lineHeight: (flat.fontSize ?? 16) * 1.75 } : null;
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[s.tx, style, { fontFamily: faceOf(lang, weight, kind) }]}
+      style={[s.tx, style, urdu, { fontFamily: faceOf(lang, weight, kind) }]}
     >
       {children}
     </Text>
@@ -285,6 +290,68 @@ export function Field({ label, ...input }: { label: string } & TextInputProps) {
   );
 }
 
+/**
+ * The web's minus/plus stepper for a small count, big enough to use with gloves: 56px buttons
+ * either side of a centred tabular figure.
+ */
+export function Stepper({
+  label,
+  value,
+  onChange,
+  min = 0,
+  max = 99,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+}) {
+  const t = useT();
+  const step = (by: number) => onChange(Math.max(min, Math.min(max, value + by)));
+  const button = (by: number, name: string, glyph: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      onPress={() => step(by)}
+      style={({ pressed }) => [
+        s.stepBtn,
+        pressed && { backgroundColor: C.tealSoft, borderColor: C.tealInk },
+      ]}
+    >
+      <Text style={{ fontFamily: faceOf("en", 600, "latin"), fontSize: 24, color: C.indigo }}>
+        {glyph}
+      </Text>
+    </Pressable>
+  );
+  return (
+    <View style={s.field}>
+      <Txt weight={600} style={s.label}>
+        {label}
+      </Txt>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {button(-1, t("loadLess"), "−")}
+        <TextInput
+          accessibilityLabel={label}
+          keyboardType="number-pad"
+          selectionColor={C.tealInk}
+          value={String(value)}
+          onChangeText={(v) => {
+            const n = Number(v.replace(/\D/g, ""));
+            onChange(Math.max(min, Math.min(max, n)));
+          }}
+          style={[
+            s.input,
+            s.inputNum,
+            { flex: 1, textAlign: "center", minWidth: 0, fontFamily: faceOf("en", 600, "latin") },
+          ]}
+        />
+        {button(1, t("loadMore"), "+")}
+      </View>
+    </View>
+  );
+}
+
 const NOTE = {
   info: { bg: C.infoSoft, line: C.infoLine, ink: C.indigo },
   bad: { bg: C.badSoft, line: C.badLine, ink: C.badInk },
@@ -467,6 +534,16 @@ export const s = StyleSheet.create({
     color: C.ink,
     backgroundColor: "#fff",
     textAlign: "left",
+  },
+  stepBtn: {
+    width: 56,
+    minHeight: 52,
+    borderRadius: R.sm,
+    borderWidth: 1.5,
+    borderColor: C.line2,
+    backgroundColor: C.card,
+    alignItems: "center",
+    justifyContent: "center",
   },
   inputNum: { minHeight: 52, fontSize: 19, writingDirection: "ltr" },
   note: { borderWidth: 1, borderRadius: R.sm, paddingHorizontal: 14, paddingVertical: 11 },
