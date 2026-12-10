@@ -62,7 +62,8 @@ Not built yet: Day lock commands, the correction screen for Management, settings
 29. **Web app stack**: React 19 + Vite, TanStack Query, plain CSS taken from the prototype's look, a small hash router (so the build runs from any folder), and an Arabic/English dictionary in the app (Arabic and right-to-left by default). No component library and no router library; both are easy to add later.
 30. **Demo mode**: with no `VITE_SUPABASE_URL`, the web app runs the real gateway and domain code in the browser over in-memory data seeded like `supabase/seed.sql`, so screens can be tried and tested before a Supabase project exists. Nothing is saved; a reload starts again. Stations go live at the start of the shift before the current one.
 31. **Station screen**: the request form pre-fills each product's current balance from the ledger's stock, and the station supervisor can overwrite it, since the capacity check uses the typed balance (default 1).
-32. **Photos** (meter readings, delivery notes) upload to a Supabase Storage bucket named `photos`, which still has to be created with its policies.
+32. **Photos** (meter readings, delivery notes) upload to a private Supabase Storage bucket named `photos` (migration `..0700`). Signed-in users upload and view; a Driver without an account may only add files under `delivery-notes/`. A signed upload URL issued by the gateway would be tighter; it can replace the anonymous upload later.
+33. **Deploys** run from GitHub Actions (`deploy-supabase.yml`) on merges to `main`, with the token, database password and project ref as repository secrets, because this build session cannot reach supabase.co. The demo seed never goes to the real project; `supabase/bootstrap/first-admin.sql` creates the organization and the first Management user.
 
 ## Questions answered (Hamed, 10 Dec 2026)
 
