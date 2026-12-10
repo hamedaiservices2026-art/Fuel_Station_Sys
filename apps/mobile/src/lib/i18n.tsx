@@ -3,9 +3,9 @@ import { I18nManager } from "react-native";
 import { reloadAppAsync } from "expo";
 import { getLocales } from "expo-localization";
 import { SQLiteStorage } from "expo-sqlite/kv-store";
-import { isLang, isRtl, nameIn, translate, type Lang } from "@okten/i18n";
+import { fmtTime, isLang, isRtl, nameIn, translate, type Lang } from "@okten/i18n";
 
-export { fmtLitres, fmtSar, fmtTime, LANGS, type Lang } from "@okten/i18n";
+export { fmtLitres, fmtSar, LANGS, type Lang } from "@okten/i18n";
 
 const prefs = new SQLiteStorage("okten-prefs");
 
@@ -64,4 +64,10 @@ export function useT() {
 export function useName() {
   const { lang } = useLang();
   return (row: { nameAr: string; nameEn: string } | undefined | null) => nameIn(lang, row);
+}
+
+/** A date and time in the person's language (month names localised, digits stay Western). */
+export function useFmtTime() {
+  const { lang } = useLang();
+  return (at: Date) => fmtTime(at, lang);
 }

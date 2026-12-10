@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { shiftClose } from "@okten/domain";
 import type { Catalog, OpenShift } from "@okten/client";
 import { useCommand, useOpenShift } from "../lib/app-context";
-import { fmtLitres, fmtSar, fmtTime, useName, useT } from "../lib/i18n";
+import { fmtLitres, fmtSar, useFmtTime, useName, useT } from "../lib/i18n";
 import { PhotoPicker } from "../ui/PhotoPicker";
 import { Plate } from "../ui/brand";
 import {
@@ -65,6 +65,7 @@ function ShiftForm({
 }) {
   const t = useT();
   const name = useName();
+  const fmtTime = useFmtTime();
   const command = useCommand();
   const [draft, setDraft] = useState<shiftClose.ShiftDraft>(() => open.draft ?? emptyDraft(open));
   const [attendants, setAttendants] = useState(draft.attendantNames.join("، "));
@@ -120,7 +121,7 @@ function ShiftForm({
           <Txt style={{ fontSize: 14, color: C.mut }}>
             {t("businessDay")} {open.businessDate}
           </Txt>
-          <Txt kind="latin" style={{ fontSize: 14, color: C.mut, writingDirection: "ltr" }}>
+          <Txt style={{ fontSize: 14, color: C.mut }}>
             {keep(fmtTime(context.start))} → {keep(fmtTime(context.end))}
           </Txt>
           <Field label={t("attendants")} value={attendants} onChangeText={setAttendants} />
