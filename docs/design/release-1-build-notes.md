@@ -77,3 +77,47 @@ All eight were answered "yes" to the suggested answer:
 6. Supabase project: created by Hamed. Check whether Okten needs data kept inside Saudi Arabia (PDPL) before real data goes in. Deploys run from GitHub Actions with repository secrets.
 7. A shift closes from 30 minutes before its end; late receipts count in the next open shift (default 15).
 8. The client sees nothing until the v2 change order is signed; the demo screenshots go with the change order.
+
+## Settings, accounts and languages (10 Dec 2026, afternoon)
+
+- **Three languages.** Hamed asked for Arabic, English and Urdu. Urdu reads right to left like Arabic. Its words are in `apps/web/src/app/i18n-ur.ts`, and the compiler refuses a missing key. A native speaker should review them before go-live. This is new scope and counts toward the v2 change order.
+- Settings rows have Arabic and English names only. In Urdu, screens show the English name (default 34).
+- Settings screens for Management, in setup order:
+  1. Regions and owners
+  2. Aramco terminals
+  3. Products and prices
+  4. Stations, with go-live
+  5. Tanks and nozzles
+  6. Payment methods
+  7. Carriers
+  8. Users
+- Settings are plain table writes under row-level security, which lets only Management write them and audits every change. Rows are never deleted: switching Active off retires one (default 35).
+- Prices are append-only. A new price takes effect from its "in force from" time (default 36).
+- Accounts go through the gateway (`CreateUser`, `ResetPassword`), because only the service role may create Supabase Auth users. The code is upper-cased. The account email is `<code>@okten.local`, and the profile is written in the same command. If the profile write fails, the new account is deleted (default 37).
+- Go-live can be done by Management (Settings, Stations) or by the station's supervisor. Before the station is live, the supervisor's Shift close tab shows the go-live form (default 38).
+- The station QR code defaults to `QR-<station code>` when left empty (default 39).
+
+## Plan for the rest of release 1 (10 Dec 2026, from 13:00 Riyadh)
+
+Hamed asked for the rest of release 1 to be planned and built without check-ins. Every new screen comes in Arabic, English and Urdu. The order:
+
+1. **Office forms for requests.** "Create for station" (Management or the region's movement supervisor raises a request for a station) and "External delivery" (a bulk sale to an outside customer, booked straight onto a carrier). Both commands exist in the gateway; these are their screens.
+2. **Notifications list.** The gateway already writes notifications. The bell shows unread ones, and opening the list marks them read (a row-level-security update of `read_at` only).
+3. **Corrections and Day lock.** Management opens a closed shift, changes a reading, dip or takings amount with a reason (`CorrectShift`), and sees correction requests from stations. Management locks a Business day by hand (a `day_locks` row under row-level security); days lock themselves 48 hours after they end.
+4. **Daily sheet, reports and dashboard.** A per-station, per-Business-day sheet that prints on A4. Reports read the `effective_*` views, so corrections show. The dashboard covers stock against capacity, open requests by status, and yesterday's sales.
+5. **Excel export.** Reports download as `.xlsx`, made in the browser.
+
+Photos already have their storage bucket (migration `..0700`), so they are not on this list.
+
+### Defaults chosen while building the plan
+
+40. **Who sees what.** Office forms sit on the Requests tab of the movement supervisor. Closed shifts and Reports are open to station supervisors (their own station only), movement supervisors and Management. The dashboard is for Management only and is its first tab.
+41. **Corrections.** Only Management corrects, and only while the day is open. A station supervisor asks for a correction with a note. Management sees open requests at the top of Closed shifts, and a correction made from a request closes it.
+42. **Day lock.** Management locks one station's day or all stations' day. There is no unlock screen; an unlock is a row delete in the database by an admin.
+43. **Money on reports.** Sales, VAT, takings and cash gap show to the Okten office (Management and movement supervisors), as on closed shifts. Station supervisors see litres only.
+44. **Report figures.** Reports recompute each shift from its effective readings, dips and takings with the same domain code as the shift close, so a correction shows everywhere at once. Nothing is stored twice.
+45. **Daily sheet.** One station and one Business day: each closed shift's nozzle, tank and money tables, then the day's totals. Print uses the browser's print dialog, with the menus hidden.
+46. **Period report.** One row per station per Business day with closed shifts, then a total row. It defaults to the current month and to all stations.
+47. **Excel.** The export holds the same rows as the screen, with headers in the screen's language and the sheet right to left in Arabic and Urdu. It is made in the browser, so no data leaves the app.
+48. **Dashboard.** A tank counts as low stock under 25% of capacity. "Open requests" counts every request that is not completed, rejected, cancelled, not delivered or in variance. "Yesterday" is the Business day before today's.
+49. **Fix found while testing the reads.** Reading takings as a signed-in user failed with "permission denied for view effective_shift_takings", because the office view sits on top of it. Migration `..0900` grants the read; the money stays office-only through the row policies underneath, and a database test checks both.

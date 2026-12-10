@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fuelRequest } from "@okten/domain";
 import { useBackend, useCommand } from "../../app/backend-context";
-import { fmtLitres, useLang, useT } from "../../app/i18n";
+import { fmtLitres, LangSwitch, useName, useT } from "../../app/i18n";
 import { Field, RefusalNote, StatusPill } from "../../app/ui";
 
 /**
@@ -11,7 +11,7 @@ import { Field, RefusalNote, StatusPill } from "../../app/ui";
  */
 export function JobLinkPage({ token }: { token: string }) {
   const t = useT();
-  const { lang, setLang } = useLang();
+  const name = useName();
   const backend = useBackend();
   const command = useCommand(token);
   const job = useQuery({ queryKey: ["job", token], queryFn: () => backend.jobForLink(token) });
@@ -25,13 +25,7 @@ export function JobLinkPage({ token }: { token: string }) {
   const header = (
     <div className="row" style={{ marginBottom: 12 }}>
       <b style={{ letterSpacing: 2 }}>OKTEN · {t("jobLink")}</b>
-      <button
-        className="btn gh sm"
-        style={{ width: "auto" }}
-        onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-      >
-        {t("language")}
-      </button>
+      <LangSwitch />
     </div>
   );
   if (finished)
@@ -77,11 +71,7 @@ export function JobLinkPage({ token }: { token: string }) {
         <div className="kv">
           <div>
             <span>{t("deliveryStation")}</span>
-            <b>
-              {j.station
-                ? `${j.station.code} · ${lang === "ar" ? j.station.nameAr : j.station.nameEn}`
-                : j.customerName}
-            </b>
+            <b>{j.station ? `${j.station.code} · ${name(j.station)}` : j.customerName}</b>
           </div>
           <div>
             <span>{t("bookingNo")}</span>

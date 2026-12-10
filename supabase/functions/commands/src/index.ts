@@ -6,3 +6,7 @@ export { SqlActorResolver, hashToken } from "./actor-resolver";
 export type { SqlClient, SqlDatabase } from "./sql";
 export { PostgresJobLinkStore, PostgresShiftStore } from "./postgres-shift-store";
 export { uuidFromKey } from "./shift-commands";
+export { emailOf, handleUserCommand, MemoryUserStore } from "./user-commands";
+export type { NewProfile, UserStore } from "./user-commands";
+export { PostgresUserStore, supabaseAuthAdmin } from "./postgres-user-store";
+export type { AuthAdmin } from "./postgres-user-store";

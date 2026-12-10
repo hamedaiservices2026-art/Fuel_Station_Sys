@@ -2,11 +2,10 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { profiles } from "../backend/demo/seed";
 import { useBackend } from "./backend-context";
-import { useLang, useT } from "./i18n";
+import { LangSwitch, useT } from "./i18n";
 
 export function SignIn() {
   const t = useT();
-  const { lang, setLang } = useLang();
   const backend = useBackend();
   const client = useQueryClient();
   const [code, setCode] = useState("");
@@ -33,13 +32,7 @@ export function SignIn() {
       >
         <div className="row">
           <b style={{ fontSize: 24, letterSpacing: 3, color: "var(--navy)" }}>OKTEN</b>
-          <button
-            type="button"
-            className="btn gh sm"
-            onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-          >
-            {t("language")}
-          </button>
+          <LangSwitch />
         </div>
         <h2 style={{ margin: 0 }}>{t("signIn")}</h2>
         {backend.mode === "demo" && <div className="note i">{t("demoBanner")}</div>}
@@ -84,11 +77,7 @@ export function SignIn() {
       </form>
       <div className="lside">
         <h1>{t("appName")}</h1>
-        <p>
-          {lang === "ar"
-            ? "طلبات الوقود، حجز أرامكو، مهام النقل، استلام المحطات وإغلاق الورديات في مكان واحد."
-            : "Fuel requests, Aramco bookings, carrier jobs, station receipts and shift close in one place."}
-        </p>
+        <p>{t("tagline")}</p>
       </div>
     </div>
   );

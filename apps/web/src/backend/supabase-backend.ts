@@ -1,7 +1,20 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { shiftClose, type fuelRequest } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
-import type { Backend, Catalog, JobView, OpenShift, Profile, RequestRow } from "./types";
+import type {
+  Backend,
+  Catalog,
+  ClosedShiftRecord,
+  CorrectionRequestRow,
+  DayLockRow,
+  JobView,
+  Notice,
+  OpenShift,
+  Profile,
+  RequestRow,
+  SettingKind,
+  SettingsData,
+} from "./types";
 
 /** Sign-in is by user code: accounts are created by Management as `<code>@okten.local` (grilling 16). */
 const emailOf = (code: string) => `${code.trim().toLowerCase()}@okten.local`;
@@ -84,6 +97,38 @@ const named = (r: Row) => ({
   nameAr: String(r.name_ar),
   nameEn: String(r.name_en),
 });
+
+/** Where each settings kind lives. */
+const SETTING_TABLES: Record<SettingKind, string> = {
+  region: "regions",
+  terminal: "terminals",
+  station: "stations",
+  product: "products",
+  price: "product_prices",
+  tank: "tanks",
+  nozzle: "nozzles",
+  carrier: "carriers",
+  paymentMethod: "payment_methods",
+  regionOwner: "region_owners",
+  user: "profiles",
+};
+const snake = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const camel = (key: string) => key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+const TIME = /^\d{2}:\d{2}:\d{2}$/;
+/** A table row as the screens use it: camelCase keys, times as "HH:MM", no org or audit columns. */
+function fromRow(row: Row): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    if (["org_id", "created_at", "updated_at", "created_by"].includes(key)) continue;
+    out[camel(key)] = typeof value === "string" && TIME.test(value) ? value.slice(0, 5) : value;
+  }
+  return out;
+}
+function toRow(row: Record<string, unknown>): Row {
+  const out: Row = {};
+  for (const [key, value] of Object.entries(row)) if (key !== "id") out[snake(key)] = value;
+  return out;
+}
 
 /**
  * The Supabase adapter: Supabase Auth for sign-in, table and view reads under row-level security,
@@ -315,6 +360,205 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
         }),
       });
       return (await res.json()) as Outcome;
+    },
+    async settings(): Promise<SettingsData> {
+      const kinds = Object.keys(SETTING_TABLES) as SettingKind[];
+      const results = await Promise.all(
+        kinds.map((kind) => {
+          const query = sb.from(SETTING_TABLES[kind]).select("*");
+          return kind === "price"
+            ? query.order("valid_from", { ascending: false })
+            : kind === "regionOwner"
+              ? query.order("from_date", { ascending: false })
+              : kind === "nozzle"
+                ? query.order("pump_no").order("nozzle_no")
+                : query.order("code");
+        }),
+      );
+      const data: Record<string, unknown[]> = {};
+      kinds.forEach((kind, i) => {
+        data[`${kind}s`] = (must(results[i] as { data: Row[] | null; error: null }) ?? []).map(
+          fromRow,
+        );
+      });
+      return data as unknown as SettingsData;
+    },
+    async saveSetting(kind, row) {
+      const table = sb.from(SETTING_TABLES[kind]);
+      const values = toRow(row);
+      if (row.id) {
+        must(await table.update(values).eq("id", row.id));
+        return;
+      }
+      const { data } = await sb.auth.getUser();
+      const me = must(
+        await sb
+          .from("profiles")
+          .select("org_id")
+          .eq("id", data.user?.id ?? ""),
+      ) as Row[];
+      must(await table.insert({ ...values, org_id: me[0]?.org_id }));
+    },
+    async closedShifts(stationId, from, to): Promise<ClosedShiftRecord[]> {
+      const shifts = must(
+        await sb
+          .from("shifts")
+          .select("*")
+          .eq("station_id", stationId)
+          .gte("business_date", from)
+          .lte("business_date", to)
+          .order("starts_at"),
+      ) as Row[];
+      if (shifts.length === 0) return [];
+      const ids = shifts.map((s) => String(s.id));
+      const [readings, dips, takings, prices, tanks, nozzles] = await Promise.all([
+        sb.from("effective_nozzle_readings").select("*").in("shift_id", ids),
+        sb.from("effective_tank_dips").select("*").in("shift_id", ids),
+        sb.from("office_shift_takings").select("*").in("shift_id", ids),
+        sb.from("shift_prices").select("*").in("shift_id", ids),
+        sb.from("tanks").select("id, product_id, capacity_litres").eq("station_id", stationId),
+        sb.from("nozzles").select("id, tank_id").eq("station_id", stationId),
+      ]).then((results) => results.map((r) => (must(r) ?? []) as Row[]));
+      const of = (rows: Row[] | undefined, shiftId: string) =>
+        (rows ?? []).filter((r) => String(r.shift_id) === shiftId);
+      const tankOf = new Map((nozzles ?? []).map((n) => [String(n.id), String(n.tank_id)]));
+      const tankRow = new Map((tanks ?? []).map((k) => [String(k.id), k]));
+      const office = (prices ?? []).length > 0;
+      return shifts.map((s) => {
+        const id = String(s.id);
+        const start = new Date(String(s.starts_at));
+        const tankRows = of(dips, id);
+        return {
+          id,
+          stationId,
+          businessDate: String(s.business_date),
+          shift: s.shift as shiftClose.ShiftKind,
+          closedAt: new Date(String(s.closed_at)),
+          hasMoney: office,
+          draft: {
+            attendantNames: (s.attendant_names as string[] | null) ?? [],
+            readings: of(readings, id).map((r) => ({
+              nozzleId: String(r.nozzle_id),
+              current: Number(r.current),
+              photoPath: str(r.photo_path),
+            })),
+            dips: tankRows.map((d) => ({ tankId: String(d.tank_id), dip: Number(d.dip) })),
+            takings: of(takings, id)
+              .filter((t) => t.amount_halalas !== null)
+              .map((t) => ({
+                methodId: String(t.method_id),
+                amountHalalas: Number(t.amount_halalas),
+              })),
+          },
+          context: {
+            shiftId: id,
+            start,
+            end: new Date(String(s.ends_at)),
+            alreadyClosed: false,
+            nozzles: of(readings, id).map((r) => ({
+              id: String(r.nozzle_id),
+              tankId: tankOf.get(String(r.nozzle_id)) ?? "",
+              previous: Number(r.previous),
+            })),
+            tanks: tankRows.map((d) => {
+              const k = tankRow.get(String(d.tank_id));
+              return {
+                id: String(d.tank_id),
+                productId: String(k?.product_id ?? ""),
+                capacityLitres: Number(k?.capacity_litres ?? 0),
+                opening: Number(d.opening),
+              };
+            }),
+            receipts: tankRows
+              .filter((d) => Number(d.received) > 0)
+              .map((d) => ({ tankId: String(d.tank_id), litres: Number(d.received), at: start })),
+            prices: of(prices, id).map((p) => ({
+              productId: String(p.product_id),
+              priceHalalas: Number(p.price_halalas),
+              validFrom: start,
+            })),
+            limits: shiftClose.DEFAULT_SHIFT_LIMITS,
+          },
+        };
+      });
+    },
+    async correctionRequests(): Promise<CorrectionRequestRow[]> {
+      const rows = must(
+        await sb
+          .from("correction_requests")
+          .select("*, shifts(station_id, business_date, shift)")
+          .order("requested_at", { ascending: false })
+          .limit(200),
+      ) as Row[];
+      return rows.map((r) => {
+        const s = (r.shifts ?? {}) as Row;
+        return {
+          id: String(r.id),
+          shiftId: String(r.shift_id),
+          stationId: String(s.station_id),
+          businessDate: String(s.business_date),
+          shift: s.shift as shiftClose.ShiftKind,
+          note: String(r.note),
+          requestedAt: new Date(String(r.requested_at)),
+          done: r.correction_id !== null,
+        };
+      });
+    },
+    async dayLocks(): Promise<DayLockRow[]> {
+      const rows = must(await sb.from("day_locks").select("station_id, business_date")) as Row[];
+      return rows.map((r) => ({
+        stationId: str(r.station_id),
+        businessDate: String(r.business_date),
+      }));
+    },
+    async lockDay(lock) {
+      const { data } = await sb.auth.getUser();
+      const me = must(
+        await sb
+          .from("profiles")
+          .select("org_id")
+          .eq("id", data.user?.id ?? ""),
+      ) as Row[];
+      must(
+        await sb.from("day_locks").insert({
+          org_id: me[0]?.org_id,
+          station_id: lock.stationId,
+          business_date: lock.businessDate,
+          locked_by: data.user?.id,
+        }),
+      );
+    },
+    async notifications(): Promise<Notice[]> {
+      const rows = must(
+        await sb
+          .from("notifications")
+          .select("id, kind, ref, created_at, read_at")
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ) as Row[];
+      return rows.map((n) => ({
+        id: String(n.id),
+        kind: String(n.kind),
+        ref: str(n.ref),
+        createdAt: new Date(String(n.created_at)),
+        readAt: n.read_at ? new Date(String(n.read_at)) : null,
+      }));
+    },
+    async markRead(ids) {
+      if (ids.length === 0) return;
+      must(
+        await sb
+          .from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .in("id", ids)
+          .is("read_at", null),
+      );
+    },
+    async goLiveAt(stationId) {
+      const rows = must(
+        await sb.from("station_go_live").select("at").eq("station_id", stationId),
+      ) as Row[];
+      return rows[0] ? new Date(String(rows[0].at)) : null;
     },
   };
 }

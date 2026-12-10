@@ -184,6 +184,36 @@ describe.skipIf(!DATABASE_URL)("database: migrations, constraints and row-level 
       }
     });
 
+    it("lets Management set up a new station from the settings screens, and no one else", async () => {
+      const setUp = (user: string) =>
+        as(pool, user, async (c) => {
+          const station = await c.query(
+            `insert into stations (org_id, code, name_ar, name_en, region_id, terminal_id, qr_code)
+             values ($1, 'OKT-009', 'محطة', 'Station 9', $2, $3, 'QR-OKT-009') returning id`,
+            [ids.org, ids.regions.east, ids.terminal],
+          );
+          const stationId = station.rows[0].id as string;
+          const tank = await c.query(
+            `insert into tanks (org_id, station_id, product_id, code, capacity_litres)
+             values ($1, $2, $3, 'T1', 30000) returning id`,
+            [ids.org, stationId, ids.products.p95],
+          );
+          await c.query(
+            `insert into nozzles (org_id, station_id, tank_id, pump_no, nozzle_no)
+             values ($1, $2, $3, 1, 1)`,
+            [ids.org, stationId, tank.rows[0].id],
+          );
+          await c.query(
+            `insert into product_prices (org_id, product_id, price_halalas, valid_from)
+             values ($1, $2, 240, now() + interval '1 day')`,
+            [ids.org, ids.products.p95],
+          );
+          return "done";
+        });
+      expect(await setUp(ids.users.admin)).toBe("done");
+      await expect(setUp(ids.users.st001)).rejects.toThrow(/row-level security/);
+    });
+
     it("lets everyone in the organization read settings", async () => {
       expect(await as(pool, ids.users.carA, (c) => count(c, "select id from stations"))).toBe(3);
     });
@@ -203,6 +233,63 @@ describe.skipIf(!DATABASE_URL)("database: migrations, constraints and row-level 
         return [a.rowCount, b.rowCount];
       });
       expect(changed).toEqual([1, 0]);
+    });
+  });
+
+  describe("web app reads of closed shifts", () => {
+    const reads: [string, unknown[]][] = [
+      ["select * from shifts where station_id = $1", [ids.stations.okt001]],
+      ["select * from effective_nozzle_readings where shift_id = $1", [shift1]],
+      ["select * from effective_tank_dips where shift_id = $1", [shift1]],
+      ["select * from office_shift_takings where shift_id = $1", [shift1]],
+      ["select * from shift_prices where shift_id = $1", [shift1]],
+      ["select * from correction_requests", []],
+      ["select station_id, business_date from day_locks", []],
+    ];
+    const run = (user: string) =>
+      as(pool, user, async (c) => {
+        for (const [sql, params] of reads) await c.query(sql, params);
+        return "ok";
+      });
+
+    it("lets Management, movement and station supervisors run the Closed shifts and Reports reads", async () => {
+      expect(await run(ids.users.admin)).toBe("ok");
+      expect(await run(ids.users.msEast)).toBe("ok");
+      expect(await run(ids.users.st001)).toBe("ok");
+    });
+
+    it("shows takings amounts to the office only", async () => {
+      await pool.query(
+        `insert into shift_takings (org_id, shift_id, method_id, amount_halalas)
+         select org_id, $1, id, 1935000 from payment_methods order by code limit 1`,
+        [shift1],
+      );
+      const amounts = (user: string) =>
+        as(pool, user, (c) =>
+          count(
+            c,
+            "select 1 from effective_shift_takings where shift_id = $1 and amount_halalas is not null",
+            [shift1],
+          ),
+        );
+      expect(await amounts(ids.users.admin)).toBe(1);
+      expect(await amounts(ids.users.st001)).toBe(0);
+    });
+
+    it("lets Management lock a day, and no one else", async () => {
+      const lock = (c: pg.PoolClient, date: string) =>
+        c.query("insert into day_locks (org_id, station_id, business_date) values ($1, $2, $3)", [
+          ids.org,
+          ids.stations.okt001,
+          date,
+        ]);
+      expect(
+        await as(pool, ids.users.admin, async (c) => {
+          await lock(c, "2026-12-01");
+          return count(c, "select 1 from day_locks");
+        }),
+      ).toBe(1);
+      await expect(as(pool, ids.users.st001, (c) => lock(c, "2026-12-02"))).rejects.toThrow();
     });
   });
 

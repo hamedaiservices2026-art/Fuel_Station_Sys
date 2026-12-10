@@ -1,3 +1,4 @@
+import type { UserStore } from "./user-commands";
 import type { corrections, fuelRequest, ledger, regionOwnership, shiftClose } from "@okten/domain";
 
 type Actor = fuelRequest.Actor;
@@ -48,6 +49,8 @@ export interface ShiftAccepted {
   commandId: string;
   shiftId?: string;
   stationId?: string;
+  /** For CreateUser: the new account's profile id. */
+  profileId?: string;
 }
 
 export interface Refused {
@@ -258,6 +261,7 @@ export interface GatewayPorts {
   store: Store;
   shifts?: ShiftStore;
   jobLinks?: JobLinkStore;
+  users?: UserStore;
   actors: ActorResolver;
   clock: Clock;
 }

@@ -490,7 +490,7 @@ export class PostgresJobLinkStore implements JobLinkStore {
 }
 
 /** Log the command and run its writes in one transaction; "conflict" if the id was taken. */
-async function logAndRun(
+export async function logAndRun(
   db: SqlDatabase,
   write: CommandBase,
   fn: (tx: SqlClient) => Promise<void>,

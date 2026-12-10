@@ -85,6 +85,11 @@ const nozzles = tanks.flatMap((tank) => {
   }));
 });
 
+export const regionRows = [
+  { id: regions.east, code: "EAST", nameAr: "المنطقة الشرقية", nameEn: "Eastern" },
+  { id: regions.central, code: "CENT", nameAr: "المنطقة الوسطى", nameEn: "Central" },
+];
+
 export const catalog: Catalog = {
   stations,
   products,
