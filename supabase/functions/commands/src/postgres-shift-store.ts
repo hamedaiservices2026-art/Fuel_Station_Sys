@@ -73,10 +73,11 @@ export class PostgresShiftStore implements ShiftStore {
        from tanks t where t.org_id = $1 and t.station_id = $2 and t.active order by t.code`,
       [orgId, stationId, start],
     );
+    // Receipts no closed shift counted, up to this shift's end: those in its hours, and late ones
+    // confirmed after an early close of an earlier shift. Their time is moved into this shift.
     const receipts = await this.db.query<{ tankId: string; litres: number; at: Date }>(
-      `select rt.tank_id as "tankId", rt.received_litres as litres, r.dip_after_at as at
-       from receipt_tanks rt join receipts r on r.id = rt.receipt_id join tanks t on t.id = rt.tank_id
-       where t.station_id = $1 and r.dip_after_at >= $2 and r.dip_after_at < $3`,
+      `select tank_id as "tankId", received_litres as litres, greatest(dip_after_at, $2) as at
+       from uncounted_receipt_tanks where station_id = $1 and dip_after_at < $3`,
       [stationId, start, end],
     );
     const prices = await this.db.query<pricing.PriceRow>(

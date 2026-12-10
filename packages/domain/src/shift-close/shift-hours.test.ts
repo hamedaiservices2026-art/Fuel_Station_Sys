@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextShift, previousShift, shiftAt, shiftHours } from "./shift-hours";
+import { closableFrom, nextShift, previousShift, shiftAt, shiftHours } from "./shift-hours";
 
 const times = { morningStart: "06:00", nightStart: "18:00" };
 
@@ -73,5 +73,12 @@ describe("shiftAt", () => {
       businessDate: "2026-12-09",
       shift: "night",
     });
+  });
+});
+
+describe("closableFrom", () => {
+  it("lets a shift close from 30 minutes before it ends", () => {
+    const { end } = shiftHours("2026-12-09", "morning", times);
+    expect(closableFrom(end)).toEqual(new Date("2026-12-09T17:30:00+03:00"));
   });
 });

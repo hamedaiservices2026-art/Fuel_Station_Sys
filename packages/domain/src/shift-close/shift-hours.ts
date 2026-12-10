@@ -62,3 +62,11 @@ export function shiftAt(
   }
   throw new Error("Shift times leave a gap"); // unreachable: the three shifts cover the whole day
 }
+
+/** How long before its end a Shift may be closed (Hamed, 10 Dec 2026). */
+export const EARLY_CLOSE_MINUTES = 30;
+
+/** The earliest moment a Shift ending at `end` may be closed. */
+export function closableFrom(end: Instant): Instant {
+  return new Date(end.getTime() - EARLY_CLOSE_MINUTES * 60_000);
+}

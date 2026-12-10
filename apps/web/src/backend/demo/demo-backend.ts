@@ -55,6 +55,7 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
   const goLiveAt = shiftClose.shiftHours(first.businessDate, first.shift, times).start;
 
   const closedShifts: ClosedShift[] = [];
+  const countedReceipts = new Set<string>();
   const drafts = new Map<string, shiftClose.ShiftDraft>();
   const shiftMovements: ShiftWrite["movements"] = [];
   const links = new Map<string, { requestId: string; revoked: boolean }>();
@@ -78,15 +79,19 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
       const { start, end } = shiftClose.shiftHours(businessDate, shift, times);
       const before = lastClosed(stationId, new Date(start.getTime() + 1));
       const tanks = catalog.tanks.filter((t) => t.stationId === stationId);
+      // Receipts no closed shift counted, up to this shift's end (late ones move into it).
       const receipts = [...store.requests.values()].flatMap(({ request }) =>
         request.deliveryStationId === stationId &&
         request.receipt &&
-        request.receipt.dipAfterAt >= start &&
+        !countedReceipts.has(request.id) &&
+        request.receipt.dipAfterAt >= goLiveAt &&
         request.receipt.dipAfterAt < end
           ? request.receipt.tanks.map((t) => ({
               tankId: t.tankId,
               litres: t.receivedLitres,
-              at: request.receipt?.dipAfterAt as Date,
+              at: new Date(
+                Math.max(start.getTime(), (request.receipt?.dipAfterAt as Date).getTime()),
+              ),
             }))
           : [],
       );
@@ -130,6 +135,11 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     },
     async commitShift(write) {
       closedShifts.push(write);
+      for (const { request } of store.requests.values()) {
+        const at = request.receipt?.dipAfterAt;
+        if (request.deliveryStationId === write.stationId && at && at < write.context.end)
+          countedReceipts.add(request.id);
+      }
       shiftMovements.push(...write.movements);
       drafts.delete(key(write.stationId, write.businessDate, write.shift));
       store.outcomes.set(write.commandId, write.outcome);

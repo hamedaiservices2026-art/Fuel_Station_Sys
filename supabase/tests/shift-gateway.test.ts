@@ -327,7 +327,17 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
     );
     expect(saved).toEqual([{ draft }]);
 
-    clockNow = new Date("2026-12-10T18:10:00+03:00");
+    clockNow = new Date("2026-12-10T17:20:00+03:00");
+    expect(
+      await send(
+        "CloseShift",
+        close("morning", { businessDate: "2026-12-10" }),
+        session(supervisor),
+      ),
+    ).toMatchObject({
+      code: "shift_not_ended",
+    });
+    clockNow = new Date("2026-12-10T17:35:00+03:00");
     // Opening is the corrected dip 14,450; 500 L dispensed, book 13,950, dip 14,000.
     const morning = close("morning", {
       businessDate: "2026-12-10",
@@ -357,5 +367,51 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
     );
     expect(handover.rows[0]).toEqual({ reading: 6_500, dip: 14_000 });
     expect(await stock()).toBe(14_000);
+  });
+
+  it("counts a receipt confirmed after an early close in the next open shift", async () => {
+    const product = await pool.query("select product_id from tanks where id = $1", [tank]);
+    const receive = async (dipAfterAt: string, confirmed: string, litres: number) => {
+      const request = randomUUID();
+      const receipt = randomUUID();
+      await pool.query(
+        `insert into fuel_requests (id, org_id, kind, station_id, delivery_station_id, product_id, requested_litres, status)
+         values ($1, $2, 'station', $3, $3, $4, $5, 'completed')`,
+        [request, ids.org, station, product.rows[0].product_id, litres],
+      );
+      await pool.query(
+        `insert into receipts (id, org_id, request_id, received_litres, delivery_variance, dip_after_at, confirmed_at, confirmed_by)
+         values ($1, $2, $3, $4, 0, $5, ${confirmed}, $6)`,
+        [receipt, ids.org, request, litres, dipAfterAt, supervisor],
+      );
+      await pool.query(
+        `insert into receipt_tanks (org_id, receipt_id, tank_id, dip_before, dip_after, received_litres)
+         values ($1, $2, $3, 0, $4, $4)`,
+        [ids.org, receipt, tank, litres],
+      );
+    };
+    // Both dips fall in the Morning shift of 10 Dec, which closed at 17:35. The first was
+    // confirmed before the close (so the Morning counted it); the second after.
+    await receive("2026-12-10T17:40:00+03:00", "now() - interval '1 hour'", 1_000);
+    await receive("2026-12-10T17:50:00+03:00", "now() + interval '1 hour'", 2_000);
+    const uncounted = await as(pool, supervisor, (c) =>
+      c.query("select received_litres from uncounted_receipt_tanks where station_id = $1", [
+        station,
+      ]),
+    );
+    expect(uncounted.rows).toEqual([{ received_litres: 2_000 }]);
+
+    const db = pgDatabase(pool);
+    const shifts = new PostgresShiftStore(db, new PostgresStore(db, { now: () => clockNow }));
+    const night = await shifts.loadShiftSetup(
+      ids.org,
+      station,
+      "2026-12-10",
+      "night",
+      randomUUID(),
+    );
+    expect(night?.context.receipts).toEqual([
+      { tankId: tank, litres: 2_000, at: new Date("2026-12-10T18:00:00+03:00") },
+    ]);
   });
 });

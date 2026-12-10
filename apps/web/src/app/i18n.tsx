@@ -172,6 +172,11 @@ const strings = {
   unauthenticated: ["سجّل الدخول مرة أخرى", "Sign in again"],
   shift_blocked: ["الوردية غير مكتملة", "The shift is not complete"],
   previous_shift_open: ["أغلق الوردية السابقة أولًا", "Close the shift before this one first"],
+  shift_not_ended: [
+    "تُغلق الوردية قبل نهايتها بـ30 دقيقة كحد أقصى",
+    "A shift closes from 30 minutes before its end",
+  ],
+  closesFrom: ["يمكن الإغلاق من", "Can close from"],
   shift_not_started: ["لم تبدأ هذه الوردية بعد", "This shift has not started yet"],
   // Job link
   jobLink: ["رابط المهمة", "Job link"],

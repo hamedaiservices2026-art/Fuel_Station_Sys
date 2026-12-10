@@ -225,10 +225,10 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       ) as Row[];
       const receipts = must(
         await sb
-          .from("receipt_tanks")
-          .select("tank_id, received_litres, receipts!inner(dip_after_at)")
-          .gte("receipts.dip_after_at", start.toISOString())
-          .lt("receipts.dip_after_at", end.toISOString()),
+          .from("uncounted_receipt_tanks")
+          .select("tank_id, received_litres, dip_after_at")
+          .eq("station_id", stationId)
+          .lt("dip_after_at", end.toISOString()),
       ) as Row[];
       const draft = must(
         await sb
@@ -268,7 +268,8 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
             .map((r) => ({
               tankId: String(r.tank_id),
               litres: Number(r.received_litres),
-              at: new Date(String((r.receipts as Row).dip_after_at)),
+              // A late receipt (after an early close) counts in this shift: move it to the start.
+              at: new Date(Math.max(start.getTime(), Date.parse(String(r.dip_after_at)))),
             })),
           prices: (must(prices) as Row[]).map((p) => ({
             productId: String(p.product_id),

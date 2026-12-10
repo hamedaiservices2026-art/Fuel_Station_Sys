@@ -109,8 +109,12 @@ export async function handleShiftCommand(
   }
   if (setup.previousShiftOpen)
     return refuse("previous_shift_open", "Close the shift before this one first");
-  if (now < setup.context.start)
-    return refuse("shift_not_started", "This shift has not started yet");
+  if (now < shiftClose.closableFrom(setup.context.end)) {
+    return refuse(
+      "shift_not_ended",
+      `A shift closes from ${shiftClose.EARLY_CLOSE_MINUTES} minutes before its end`,
+    );
+  }
 
   const draft: shiftClose.ShiftDraft = {
     attendantNames: input.attendantNames,

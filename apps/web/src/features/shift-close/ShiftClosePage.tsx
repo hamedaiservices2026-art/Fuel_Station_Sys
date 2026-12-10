@@ -92,6 +92,8 @@ function ShiftForm({
     shift: open.shift,
   });
   const blockers = preview.blockers.filter((b) => b.code !== "already_closed");
+  const opensAt = shiftClose.closableFrom(context.end);
+  const tooEarly = Date.now() < opensAt.getTime();
 
   return (
     <>
@@ -256,6 +258,11 @@ function ShiftForm({
           {[...new Set(blockers.map((b) => t(b.code)))].join("، ")}
         </div>
       )}
+      {tooEarly && (
+        <div className="note i">
+          {t("closesFrom")} <span className="num">{fmtTime(opensAt)}</span>
+        </div>
+      )}
       {message && <div className="note s">{message}</div>}
       <RefusalNote refusal={command.refusal} />
       <div className="acts">
@@ -275,7 +282,10 @@ function ShiftForm({
         <button
           className="btn acc"
           disabled={
-            command.pending || blockers.length > 0 || withNames().attendantNames.length === 0
+            command.pending ||
+            tooEarly ||
+            blockers.length > 0 ||
+            withNames().attendantNames.length === 0
           }
           onClick={async () => {
             const outcome = await command.send("CloseShift", {
