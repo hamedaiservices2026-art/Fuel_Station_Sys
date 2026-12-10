@@ -55,7 +55,7 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
   });
 
   return (
-    <div className="card">
+    <div className="card sect-m">
       <h3>{t("newRequest")}</h3>
       <form
         onSubmit={async (e) => {
@@ -82,7 +82,7 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
         }}
       >
         <div className="tw">
-          <table className="t">
+          <table className="t stack">
             <thead>
               <tr>
                 <th>{t("product")}</th>
@@ -94,26 +94,49 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
             <tbody>
               {products.map((p) => (
                 <tr key={p.id}>
-                  <td>
-                    <b>{p.code}</b> <span className="mut sm">{name(p)}</span>
+                  <td className="lead">
+                    <span className="plate">{p.code}</span>{" "}
+                    <span className="mut sm">{name(p)}</span>
                   </td>
-                  <td>
-                    <input
-                      aria-label={`${t("loads")} ${p.code}`}
-                      inputMode="numeric"
-                      value={line(p.id).loads}
-                      onChange={(e) => set(p.id, "loads", e.target.value)}
-                    />
+                  <td data-label={t("loads")} className="wide">
+                    <div className="stepper">
+                      <button
+                        type="button"
+                        aria-label={`${t("loadLess")} · ${p.code}`}
+                        onClick={() =>
+                          set(p.id, "loads", String(Math.max(0, Number(line(p.id).loads) - 1 || 0)))
+                        }
+                      >
+                        −
+                      </button>
+                      <input
+                        aria-label={`${t("loads")} ${p.code}`}
+                        inputMode="numeric"
+                        value={line(p.id).loads}
+                        onChange={(e) => set(p.id, "loads", e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`${t("loadMore")} · ${p.code}`}
+                        onClick={() =>
+                          set(p.id, "loads", String((Number(line(p.id).loads) || 0) + 1))
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
                   </td>
-                  <td>
+                  <td data-label={t("litresPerLoad")}>
                     <input
+                      aria-label={`${t("litresPerLoad")} ${p.code}`}
                       inputMode="numeric"
                       value={line(p.id).litres}
                       onChange={(e) => set(p.id, "litres", e.target.value)}
                     />
                   </td>
-                  <td>
+                  <td data-label={t("currentBalance")}>
                     <input
+                      aria-label={`${t("currentBalance")} ${p.code}`}
                       inputMode="numeric"
                       value={line(p.id).balance}
                       onChange={(e) => set(p.id, "balance", e.target.value)}

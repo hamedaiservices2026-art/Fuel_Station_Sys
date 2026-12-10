@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { profiles } from "../backend/demo/seed";
 import { useBackend } from "./backend-context";
 import { LangSwitch, useT } from "./i18n";
+import { Wordmark } from "./brand";
 
 export function SignIn() {
   const t = useT();
@@ -31,10 +32,9 @@ export function SignIn() {
         }}
       >
         <div className="row">
-          <b style={{ fontSize: 24, letterSpacing: 3, color: "var(--navy)" }}>OKTEN</b>
+          <h1>{t("signIn")}</h1>
           <LangSwitch />
         </div>
-        <h2 style={{ margin: 0 }}>{t("signIn")}</h2>
         {backend.mode === "demo" && <div className="note i">{t("demoBanner")}</div>}
         <label className="f">
           <span>{t("userCode")}</span>
@@ -54,7 +54,7 @@ export function SignIn() {
             {t("wrongSignIn")}
           </div>
         )}
-        <button className="btn acc" disabled={busy}>
+        <button className="btn acc big" disabled={busy}>
           {t("signIn")}
         </button>
         {backend.mode === "demo" && (
@@ -76,8 +76,16 @@ export function SignIn() {
         )}
       </form>
       <div className="lside">
-        <h1>{t("appName")}</h1>
+        <Wordmark sub={t("railSub")} />
         <p>{t("tagline")}</p>
+        <ol className="route lroute" aria-hidden="true">
+          {["new", "approved", "assigned", "in_transit", "delivered", "completed"].map((s, i) => (
+            <li key={s} className={i < 3 ? "past" : i === 3 ? "here" : ""}>
+              <i />
+              <span data-label={t(s)} />
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );

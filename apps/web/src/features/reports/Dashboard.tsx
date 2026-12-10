@@ -47,13 +47,13 @@ export function Dashboard({ catalog, requests }: { catalog: Catalog; requests: R
   return (
     <>
       <div className="kpis">
-        <div className="card kpi">
+        <div className="kpi">
           <span className="mut sm">{t("openRequests")}</span>
           <b className="num" data-testid="kpi-open">
             {open}
           </b>
         </div>
-        <div className="card kpi">
+        <div className="kpi">
           <span className="mut sm">{t("lowStock")}</span>
           <b className="num" data-testid="kpi-low">
             {

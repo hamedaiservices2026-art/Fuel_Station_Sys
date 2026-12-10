@@ -29,6 +29,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/lexend-deca':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/noto-kufi-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/noto-sans-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@okten/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -857,6 +866,15 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/lexend-deca@5.3.1':
+    resolution: {integrity: sha512-AYyRxMBpdrDlVR1x60OczvybZbiOReKnKAP0QMvi3PDKlUvvQx9+is43r0I7NC53W6KRTpB6O4OvrDbpa/9bfA==}
+
+  '@fontsource/noto-kufi-arabic@5.3.1':
+    resolution: {integrity: sha512-6fCrtjxg97qHofcvafnXDYXFymICC2JmhxU5Ibs9DkMwWiAdnuzeSZCkUMmlsDMsP3mrPPE5S4k6h+2JUELd6g==}
+
+  '@fontsource/noto-sans-arabic@5.3.1':
+    resolution: {integrity: sha512-kQoLozJlnAR0r5FUiY/oeZ1B73CDFvETdtgG4nmmDaZli8R4jWWxoBQbeq2LB/jDmf9k35/NwgnZe4xfwBITcg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3861,6 +3879,12 @@ snapshots:
       levn: 0.4.1
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource/lexend-deca@5.3.1': {}
+
+  '@fontsource/noto-kufi-arabic@5.3.1': {}
+
+  '@fontsource/noto-sans-arabic@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

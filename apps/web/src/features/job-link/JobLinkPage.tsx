@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fuelRequest } from "@okten/domain";
 import { useBackend, useCommand, useOutboxSync } from "../../app/backend-context";
 import { fmtLitres, LangSwitch, useName, useT } from "../../app/i18n";
+import { Wordmark } from "../../app/brand";
 import { Field, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";
 import type { JobView } from "../../backend/types";
 import { OutboxBar } from "../../offline/OutboxBar";
@@ -21,11 +22,11 @@ export function JobLinkPage({ token }: { token: string }) {
   useOutboxSync();
 
   const header = (
-    <div className="row" style={{ marginBottom: 12 }}>
-      <b style={{ letterSpacing: 2 }}>OKTEN · {t("jobLink")}</b>
-      <OutboxBar />
+    <header className="jl-head">
+      <Wordmark sub={t("jobLink")} />
       <LangSwitch />
-    </div>
+      <OutboxBar />
+    </header>
   );
   if (finished)
     return (

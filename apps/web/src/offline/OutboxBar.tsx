@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { outboxOf, useBackend, useOnline, useOutboxItems } from "../app/backend-context";
-import { useT } from "../app/i18n";
+import { fmtTime, useT } from "../app/i18n";
 
 /**
  * What the phone still has to send (ADR 0013): a pill with the count, the steps the gateway
@@ -59,7 +59,7 @@ export function OutboxBar() {
             <div key={i.envelope.commandId} className="row">
               <span>
                 {t(i.envelope.type)}{" "}
-                <span className="mut sm">{new Date(i.envelope.issuedAt).toLocaleTimeString()}</span>
+                <span className="mut sm">{fmtTime(new Date(i.envelope.issuedAt))}</span>
               </span>
               {i.refusal ? (
                 <span>

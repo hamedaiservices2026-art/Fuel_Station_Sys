@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBackend } from "../../app/backend-context";
 import { fmtTime, useT } from "../../app/i18n";
+import { Icon } from "../../app/brand";
 
 /** Unread count in the top bar; opening the list marks what it shows as read. */
 export function NotificationBell() {
@@ -23,7 +24,7 @@ export function NotificationBell() {
   return (
     <div className="bell">
       <button
-        className="btn gh sm"
+        className="iconbtn"
         aria-expanded={open}
         aria-label={`${t("notifications")} (${unread.length})`}
         onClick={() => {
@@ -31,7 +32,8 @@ export function NotificationBell() {
           if (!open && unread.length > 0) markRead.mutate(unread.map((n) => n.id));
         }}
       >
-        🔔 {unread.length > 0 && <span className="pill bad num">{unread.length}</span>}
+        <Icon name="bell" />
+        {unread.length > 0 && <span className="badge num">{unread.length}</span>}
       </button>
       {open && (
         <div className="bell-list card" role="dialog" aria-label={t("notifications")}>
