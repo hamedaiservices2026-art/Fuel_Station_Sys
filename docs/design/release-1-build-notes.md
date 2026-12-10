@@ -19,7 +19,7 @@ Not built yet: Day lock commands, the correction screen for Management, settings
 
 ### Fuel requests
 
-1. **Capacity check per load.** For each product line, the station's typed balance plus one load must fit the product's tanks (capacities summed) plus the tolerance. A line asking for two loads is checked one load at a time, on the reading that loads arrive one after another. The balance typed on the form is what is checked, not the ledger's stock.
+1. **Capacity check per load, warning for all loads.** For each product line, the station's typed balance plus one load must fit the product's tanks (capacities summed) plus the tolerance; that is the refusal. When all the loads together would not fit, the station's form and the movement supervisor's request card show a warning (stock plus every load of the product still on its way), from `fuelRequest.loadsFitTogether` (decided by Hamed, 10 Dec).
 2. **Management may act as any Request owner**: approve, reject, cancel, book, swap carrier, re-book, close a variance. Management cannot Take, create a request for a station, or book an External delivery; those stay with movement supervisors.
 3. **Cancelling** needs a reason from the owner or Management; the station cancelling its own New request does not.
 4. **A carrier rejection** returns the request to Approved with no carrier; the owner books again (the booking form is re-entered) to assign the next carrier.
@@ -27,7 +27,7 @@ Not built yet: Day lock commands, the correction screen for Management, settings
 6. **Not delivered** can be recorded from Accepted (for example an Aramco loading delay) as well as In transit, by the carrier (dispatcher or driver) or the owner.
 7. **Closing a variance** keeps the status Variance and adds the review note, so reports still count it as a variance.
 8. **Changing the Delivery station** (allowed users only) also moves the request to that station, as the brief says; the capacity check is not repeated at the new station.
-9. **Receipt checks**: each tank must be one of the delivery station's tanks of the product, the dip after unloading may not exceed the tank's capacity, and the dip time may not be in the future. Received litres are not checked against dip after minus dip before, and a receipt far below the delivered litres is accepted as a Variance.
+9. **Receipt checks**: each tank must be one of the delivery station's tanks of the product, the dip after unloading must be above the dip before and within the tank's capacity, and the dip time may not be in the future. Received litres per tank are worked out as dip after minus dip before, never typed; a receipt far from the delivered litres is accepted as a Variance (decided by Hamed, 10 Dec).
 10. **External deliveries** skip the station QR check and close at Delivered.
 11. **Movement supervisors read every request**; showing their own regions first is a screen filter, as "own regions by default, all regions on demand" reads.
 
@@ -36,7 +36,7 @@ Not built yet: Day lock commands, the correction screen for Management, settings
 12. **Stock variance with nothing dispensed** is red when the gap is above 50 L (there is no percentage to compare).
 13. **Shift movements** (one sale and one adjustment per tank) are stamped at the shift's last instant, so a Night shift's movements stay in the Business day it started. Their ids derive from the shift id, so a retried close writes the same rows.
 14. **Corrections** record a pair of correction movements per tank and shift (the change in sales and the change in the variance adjustment), which net to zero for a reading correction. A dip correction changes stock by the difference when the next shift is still open.
-15. **Closing a shift** needs at least one attendant name, the station to have gone live, and the shift before it to be closed (unless that one started before go-live). It may be closed any time after it starts. A nozzle with neither an earlier reading nor an opening reading blocks the close.
+15. **Closing a shift** needs at least one attendant name, the station to have gone live, and the shift before it to be closed (unless that one started before go-live). It may be closed from 30 minutes before its end. A receipt confirmed after its shift closed early counts in the next open shift (`uncounted_receipt_tanks`). A nozzle with neither an earlier reading nor an opening reading blocks the close (decided by Hamed, 10 Dec).
 16. **Go-live** (opening readings and dips) is typed by Management or the station's supervisor, once per station.
 17. **Day lock** is computed as "every day up to `lockedThrough`" plus days Management locked by hand.
 18. **Days of cover** averages over the days passed in (the caller passes seven, with zeros for days without sales).
@@ -64,13 +64,15 @@ Not built yet: Day lock commands, the correction screen for Management, settings
 31. **Station screen**: the request form pre-fills each product's current balance from the ledger's stock, and the station supervisor can overwrite it, since the capacity check uses the typed balance (default 1).
 32. **Photos** (meter readings, delivery notes) upload to a Supabase Storage bucket named `photos`, which still has to be created with its policies.
 
-## Questions for Hamed
+## Questions answered (Hamed, 10 Dec 2026)
 
-1. **Several loads of one product**: should the capacity check use one load (built) or all loads together?
-2. **Management**: should Management also be able to Take requests and create them for stations?
-3. **Receipt sanity check**: should a receipt be refused when the received litres differ a lot from dip after minus dip before, or from the delivered litres? Today it becomes a Variance.
-4. **Open shift drafts**: built as recommended, with `SaveShiftDraft` (default 27). Say if you prefer keeping the draft in the browser until Close.
-5. **Issuing Job links**: built as a separate "send job link" action after Accept, which revokes the old link (default 28), rather than in the answer to Accept. Say if you want it folded into Accept.
-6. **Supabase project**: the gateway bundles code from `packages/` outside `supabase/functions`. This works in a local Deno run; it needs one deploy to a real Supabase project to confirm. Can you create the project (nearest region to Riyadh) and add the repo's migrations?
-7. **Closing early**: may a shift be closed before its end time (built: yes, any time after it starts)? A load received after an early close but inside the shift's hours would then miss that shift's figures.
-8. **Change order**: the client had not signed the v2 change order when this was built. You chose to go ahead; this note is only a reminder before any of it is shown to the client.
+All eight were answered "yes" to the suggested answer:
+
+1. Several loads of one product: keep the per-load check, add a warning when all loads together do not fit (default 1).
+2. Management does not Take or create requests for stations; Vacation cover handles absence (default 2 stands).
+3. Received litres come from the dips; a large gap from delivered litres stays a Delivery variance (default 9).
+4. Open shift drafts are saved on the server with `SaveShiftDraft` (default 27).
+5. Job links are a separate "send job link" action after Accept (default 28).
+6. Supabase project: created by Hamed. Check whether Okten needs data kept inside Saudi Arabia (PDPL) before real data goes in. Deploys run from GitHub Actions with repository secrets.
+7. A shift closes from 30 minutes before its end; late receipts count in the next open shift (default 15).
+8. The client sees nothing until the v2 change order is signed; the demo screenshots go with the change order.

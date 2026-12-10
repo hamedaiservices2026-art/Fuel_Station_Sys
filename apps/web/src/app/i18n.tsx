@@ -150,6 +150,13 @@ const strings = {
   no_price: ["لا يوجد سعر", "No price"],
   invalid_takings: ["متحصلات غير صحيحة", "Invalid takings"],
   already_closed: ["الوردية مغلقة", "Shift already closed"],
+  capacityWarning: ["تنبيه السعة", "Capacity warning"],
+  inStock: ["في المخزون", "in stock"],
+  overCapacity: ["فوق سعة الخزانات", "over tank capacity"],
+  loadsTogetherWarning: [
+    "الحمولات معًا أكبر من المساحة الفارغة؛ قد تُرد شاحنة إذا وصلت قبل البيع",
+    "All loads together exceed free space; a truck may be turned away if it arrives before enough is sold",
+  ],
   // Refusal codes from the gateway
   over_capacity: [
     "الكمية أكبر من المساحة الفارغة في خزانات المنتج",

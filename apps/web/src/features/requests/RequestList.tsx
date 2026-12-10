@@ -33,7 +33,7 @@ export function RequestList({
               {t(g.key)} ({g.rows.length})
             </div>
             {g.rows.map((r) => (
-              <RequestCard key={r.id} request={r} me={me} catalog={catalog} />
+              <RequestCard key={r.id} request={r} me={me} catalog={catalog} requests={requests} />
             ))}
           </section>
         ))}

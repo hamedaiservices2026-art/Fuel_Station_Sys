@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { fuelRequest } from "@okten/domain";
+import { stationFacts } from "../requests/CapacityWarning";
 import type { Catalog } from "../../backend/types";
 import { useCommand, useStock } from "../../app/backend-context";
 import { useName, useT } from "../../app/i18n";
@@ -39,6 +41,18 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
       [productId]: { ...line(productId), [key]: value.replace(/\D/g, "") },
     }));
   const chosen = products.filter((p) => Number(line(p.id).loads) > 0);
+  // Each load is checked on its own when sent; warn when they do not fit together.
+  const crowded = chosen.filter((p) => {
+    const l = line(p.id);
+    const loads = Array.from({ length: Number(l.loads) }, () => Number(l.litres));
+    return !fuelRequest.loadsFitTogether(
+      stationFacts(catalog, stationId),
+      p.id,
+      Number(l.balance),
+      loads,
+      fuelRequest.DEFAULT_REQUEST_LIMITS,
+    ).fits;
+  });
 
   return (
     <div className="card">
@@ -119,6 +133,11 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
             {t("raise")}
           </button>
         </div>
+        {crowded.length > 0 && (
+          <div className="note">
+            {crowded.map((p) => p.code).join("، ")}: {t("loadsTogetherWarning")}
+          </div>
+        )}
         {sent && !command.refusal && <div className="note s">{t("done")}</div>}
         <RefusalNote refusal={command.refusal} />
       </form>

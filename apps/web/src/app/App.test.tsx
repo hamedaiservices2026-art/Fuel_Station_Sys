@@ -37,6 +37,13 @@ describe("web app on the demo backend", () => {
     const balance = within(row).getAllByRole("textbox")[2] as HTMLElement;
     await user.clear(balance);
     await user.type(balance, "20000");
+    // Two loads each fit on their own, but not together: a warning, not a refusal.
+    const loads = screen.getByLabelText("عدد الحمولات 95");
+    await user.clear(loads);
+    await user.type(loads, "2");
+    expect(screen.getByText(/الحمولات معًا أكبر من المساحة الفارغة/)).toBeTruthy();
+    await user.clear(loads);
+    await user.type(loads, "1");
     await user.click(screen.getByRole("button", { name: "إرسال الطلب" }));
     const card = await screen.findByTestId("request-1001");
     expect(within(card).getByText("جديد")).toBeTruthy();

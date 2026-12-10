@@ -5,6 +5,7 @@ import { useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
 import { Field, Num, RefusalNote, StatusPill } from "../../app/ui";
 import { actionsFor } from "./actions";
+import { CapacityWarning } from "./CapacityWarning";
 import { ConfirmReceiptForm } from "./ConfirmReceiptForm";
 import { JobLinkIssuer } from "./JobLinkIssuer";
 
@@ -18,10 +19,13 @@ export function RequestCard({
   request: r,
   me,
   catalog,
+  requests,
 }: {
   request: RequestRow;
   me: Profile;
   catalog: Catalog;
+  /** Every request the user can see, for the capacity warning. */
+  requests: RequestRow[];
 }) {
   const t = useT();
   const name = useName();
@@ -132,6 +136,12 @@ export function RequestCard({
           </span>
         )}
       </div>
+
+      {(me.role === "movement_supervisor" || me.role === "management") &&
+        r.deliveryStationId &&
+        (r.status === "taken" || r.status === "approved") && (
+          <CapacityWarning request={r} requests={requests} catalog={catalog} />
+        )}
 
       {actions.length > 0 && (
         <div className="acts">
