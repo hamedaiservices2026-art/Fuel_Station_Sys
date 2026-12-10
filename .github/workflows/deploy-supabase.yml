@@ -33,13 +33,21 @@ jobs:
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD PROJECT_REF; do
             if [ -z "${!name}" ]; then echo "::error::Repository secret for $name is missing"; exit 1; fi
           done
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
           version: latest
       - name: Link the project
-        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$PROJECT_REF"
       - name: Apply migrations
         run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+      - name: Bundle the Command gateway
+        run: pnpm --filter @okten/gateway build
       - name: Deploy the Command gateway
         run: supabase functions deploy commands --project-ref "$PROJECT_REF" --use-api
