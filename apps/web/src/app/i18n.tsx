@@ -191,14 +191,24 @@ const LangContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>
   setLang: () => undefined,
 });
 
+function remembered(): string | null {
+  try {
+    return localStorage.getItem("okten.lang");
+  } catch {
+    return null;
+  }
+}
+
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() =>
-    localStorage.getItem("okten.lang") === "en" ? "en" : "ar",
-  );
+  const [lang, setLang] = useState<Lang>(() => (remembered() === "en" ? "en" : "ar"));
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    localStorage.setItem("okten.lang", lang);
+    try {
+      localStorage.setItem("okten.lang", lang);
+    } catch {
+      // Storage can be blocked (private mode, sandboxed frames); the language just isn't remembered.
+    }
   }, [lang]);
   return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;
 }

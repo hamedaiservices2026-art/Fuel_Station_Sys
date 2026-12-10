@@ -1,4 +1,4 @@
-import { ledger, regionOwnership, shiftClose } from "@okten/domain";
+import { ledger, shiftClose } from "@okten/domain";
 import {
   createGateway,
   hashToken,
@@ -238,13 +238,9 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
         return r.deliveryStationId === me.stationId || r.stationId === me.stationId;
       case "dispatcher":
         return r.job?.carrierId === me.carrierId;
-      case "movement_supervisor": {
-        if (r.ownerId === me.id) return true;
-        const station = catalog.stations.find((s) => s.id === r.deliveryStationId);
-        return station
-          ? regionOwnership.ownerOf(station.regionId, clock.now(), regionOwners) === me.id
-          : false;
-      }
+      case "movement_supervisor":
+        // Build note default 11: movement supervisors read every request; Take checks the region.
+        return true;
     }
   };
 

@@ -8,11 +8,12 @@ Written while building the foundation overnight on 9 to 10 Dec 2026, so nothing 
 | --- | --- | --- |
 | Domain modules: pricing, region-ownership, ledger, fuel-request, shift-close, corrections, carrier-performance | `packages/domain` | Vitest at each module's interface |
 | Command and payload schemas | `packages/contracts` | Vitest |
-| Command gateway: fuel-request commands, GoLive, CloseShift; in-memory and Postgres stores; actor resolver | `supabase/functions/commands/src` | Vitest with the in-memory store; `supabase/tests` on Postgres |
+| Command gateway: fuel-request commands, GoLive, CloseShift, CorrectShift, RequestCorrection, SaveShiftDraft, IssueJobLink; in-memory and Postgres stores; actor resolver | `supabase/functions/commands/src` | Vitest with the in-memory store; `supabase/tests` on Postgres |
 | Edge Function entry (Deno) | `supabase/functions/commands/index.ts` | `deno check` and a local run |
 | Schema, constraints, row-level security, seed | `supabase/migrations`, `supabase/seed.sql` | `supabase/tests` (Postgres 16, also in CI) |
+| Web app for every role, with a built-in demo | `apps/web` | Vitest with jsdom on the demo backend; a Playwright click-through of the whole request flow and a shift close |
 
-Not built yet: the web app, saving open shift drafts, Correction and Day lock commands in the gateway, issuing Job links, the daily sheet and report views, storage buckets for photos.
+Not built yet: Day lock commands, the correction screen for Management, settings screens (Management edits tables directly, ADR 0011), notifications list, the daily sheet and report views, the dashboard, a storage bucket for photos, Excel export, Create for station and External delivery forms (the gateway already takes both commands).
 
 ## Defaults chosen
 
@@ -53,13 +54,23 @@ Not built yet: the web app, saving open shift drafts, Correction and Day lock co
 24. **Money in halalas and litres as whole numbers** everywhere, as integers.
 25. **Station supervisors never read a closed shift's money**: it lives in office-only tables (`shift_money`, `shift_prices`, `shift_takings`), so row-level security hides it, not the screen.
 
+### Added on the second night
+
+26. **Corrections live beside the closed shift.** A correction writes `correction_values` (current reading, previous reading, dip, opening dip, takings) and the `effective_*` views take the latest value over what was closed. The next shift's previous reading or opening dip is corrected the same way when that shift is closed too; when it is still open it simply reads the corrected value. Reports must read the `effective_*` views, not the raw shift tables.
+27. **Open shift drafts** are saved with `SaveShiftDraft` (question 4 below, as recommended); a draft is refused once the shift is closed and deleted when it closes.
+28. **Job links**: the dispatcher's browser makes a random token and sends it once in `IssueJobLink`; the server keeps only its SHA-256 hash and revokes the job's earlier links. A link can be sent once the job is Accepted, and stops working when the job ends. The Driver's page reads its job through `job_for_link(token)`, which needs no account.
+29. **Web app stack**: React 19 + Vite, TanStack Query, plain CSS taken from the prototype's look, a small hash router (so the build runs from any folder), and an Arabic/English dictionary in the app (Arabic and right-to-left by default). No component library and no router library; both are easy to add later.
+30. **Demo mode**: with no `VITE_SUPABASE_URL`, the web app runs the real gateway and domain code in the browser over in-memory data seeded like `supabase/seed.sql`, so screens can be tried and tested before a Supabase project exists. Nothing is saved; a reload starts again. Stations go live at the start of the shift before the current one.
+31. **Station screen**: the request form pre-fills each product's current balance from the ledger's stock, and the station supervisor can overwrite it, since the capacity check uses the typed balance (default 1).
+32. **Photos** (meter readings, delivery notes) upload to a Supabase Storage bucket named `photos`, which still has to be created with its policies.
+
 ## Questions for Hamed
 
 1. **Several loads of one product**: should the capacity check use one load (built) or all loads together?
 2. **Management**: should Management also be able to Take requests and create them for stations?
 3. **Receipt sanity check**: should a receipt be refused when the received litres differ a lot from dip after minus dip before, or from the delivered litres? Today it becomes a Variance.
-4. **Open shift drafts**: an open shift is a draft the station edits freely. Recommended: save the draft through a `SaveShiftDraft` command so it survives switching phones and photos upload as they are taken. The alternative is keeping it in the browser until Close.
-5. **Issuing Job links**: recommended that the dispatcher gets the link once, in the answer to Accept, with a "new link" action that revokes the old one. Only a hash is stored, so the link cannot be shown again.
+4. **Open shift drafts**: built as recommended, with `SaveShiftDraft` (default 27). Say if you prefer keeping the draft in the browser until Close.
+5. **Issuing Job links**: built as a separate "send job link" action after Accept, which revokes the old link (default 28), rather than in the answer to Accept. Say if you want it folded into Accept.
 6. **Supabase project**: the gateway bundles code from `packages/` outside `supabase/functions`. This works in a local Deno run; it needs one deploy to a real Supabase project to confirm. Can you create the project (nearest region to Riyadh) and add the repo's migrations?
 7. **Closing early**: may a shift be closed before its end time (built: yes, any time after it starts)? A load received after an early close but inside the shift's hours would then miss that shift's figures.
 8. **Change order**: the client had not signed the v2 change order when this was built. You chose to go ahead; this note is only a reminder before any of it is shown to the client.

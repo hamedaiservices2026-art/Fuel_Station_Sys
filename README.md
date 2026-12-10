@@ -9,6 +9,8 @@ Fuel request tracking (Aramco booking to station receipt) and shift close (nozzl
 ## Layout
 
 ```
+apps/
+  web/         React + Vite web app for every role; runs as an in-browser demo without Supabase
 packages/
   domain/      business rules as pure TypeScript (no I/O); tested with Vitest
   contracts/   command and event shapes shared by web, gateway and mobile
@@ -16,9 +18,10 @@ supabase/
   migrations/  tables, constraints, row-level security, views
   seed.sql     demo data: 3 stations in 2 regions, 2 carriers, 1 terminal, a user per role
   tests/       migration, constraint and row-level security tests (Vitest + pg)
+  functions/commands/  the Command gateway Edge Function (the one write path)
 ```
 
-`apps/web`, `apps/mobile` and `powersync/` are added in later steps (see the module map's build order).
+`apps/mobile` and `powersync/` come in release 2 (see the module map's build order).
 
 ## Run
 
@@ -33,6 +36,14 @@ pnpm format:check
 ```
 
 Run one package's tests with `pnpm --filter @okten/domain test`.
+
+### Web app
+
+```sh
+pnpm --filter @okten/web dev     # http://localhost:5173
+```
+
+Without settings it runs the demo: data lives in the browser, every seeded account is a button on the sign-in page, and the password is `okten-demo`. To use a Supabase project, copy `apps/web/.env.example` to `apps/web/.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. A Driver's Job link opens `#/j/<token>`.
 
 ### Database tests
 
