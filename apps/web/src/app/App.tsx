@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../backend/types";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";
+import { OfficeForms } from "../features/requests/OfficeForms";
 import { RequestList } from "../features/requests/RequestList";
 import { GoLiveForm, useGoLiveAt } from "../features/settings/GoLivePanel";
 import { SettingsPage } from "../features/settings/SettingsPage";
@@ -103,6 +104,9 @@ function Shell({ me }: { me: Profile }) {
                   <StockPanel stationId={me.stationId} catalog={catalog.data} />
                   <RaiseRequestForm stationId={me.stationId} catalog={catalog.data} />
                 </>
+              )}
+              {tab === "tabRequests" && me.role === "movement_supervisor" && (
+                <OfficeForms catalog={catalog.data} />
               )}
               <RequestList requests={requests.data} me={me} catalog={catalog.data} />
             </>

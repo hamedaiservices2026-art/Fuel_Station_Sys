@@ -82,4 +82,44 @@ describe("web app on the demo backend", () => {
     await user.click(within(editor).getByRole("button", { name: "حفظ" }));
     expect(await within(editor).findByText("CAR-C")).toBeTruthy();
   });
+
+  it("lets a movement supervisor create a request for a station and book an external delivery", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole("button", { name: /^MS-EAST ·/ }));
+    await user.click(await screen.findByRole("button", { name: "طلب لمحطة" }));
+    const create = await screen.findByTestId("create-for-station");
+    await user.selectOptions(
+      within(create).getByLabelText("المحطة"),
+      "00000000-0000-0000-0003-000000000001",
+    );
+    await user.selectOptions(
+      within(create).getByLabelText("المنتج"),
+      "00000000-0000-0000-0005-000000000095",
+    );
+    await user.type(within(create).getByLabelText("الكمية المطلوبة"), "3000");
+    await user.click(within(create).getByRole("button", { name: "طلب لمحطة" }));
+    expect(await screen.findByTestId("request-1001")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "تسليم لعميل خارجي" }));
+    const ext = await screen.findByTestId("external-delivery");
+    await user.type(within(ext).getByLabelText("اسم العميل"), "Al Bayan Contracting");
+    await user.selectOptions(
+      within(ext).getByLabelText("المنتج"),
+      "00000000-0000-0000-0005-000000000099",
+    );
+    await user.selectOptions(
+      within(ext).getByLabelText("معمل أرامكو"),
+      "00000000-0000-0000-0002-000000000001",
+    );
+    await user.type(within(ext).getByLabelText("رقم حجز أرامكو"), "BK-77");
+    await user.type(within(ext).getByLabelText("الكمية المحجوزة"), "36000");
+    await user.selectOptions(
+      within(ext).getByLabelText("شركة النقل"),
+      "00000000-0000-0000-0004-000000000001",
+    );
+    await user.click(within(ext).getByRole("button", { name: "تسليم لعميل خارجي" }));
+    const card = await screen.findByTestId("request-1002");
+    expect(within(card).getByText(/Al Bayan Contracting/)).toBeTruthy();
+  });
 });

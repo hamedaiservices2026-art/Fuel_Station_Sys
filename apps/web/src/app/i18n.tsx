@@ -298,6 +298,9 @@ const strings = {
     "هذه المحطة لم تبدأ التشغيل بعد. أدخل الأرقام الافتتاحية أولًا.",
     "This station is not live yet. Enter its opening figures first.",
   ],
+  createForStation: ["طلب لمحطة", "Create for station"],
+  externalDelivery: ["تسليم لعميل خارجي", "External delivery"],
+  customerName: ["اسم العميل", "Customer name"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

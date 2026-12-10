@@ -236,4 +236,7 @@ export const urdu: Record<StringKey, string> = {
   go_live_blocked: "کچھ ابتدائی اعداد موجود نہیں یا غلط ہیں",
   already_live: "یہ اسٹیشن پہلے ہی فعال ہے",
   not_live: "یہ اسٹیشن ابھی فعال نہیں۔ پہلے اس کے ابتدائی اعداد درج کریں۔",
+  createForStation: "اسٹیشن کے لیے درخواست",
+  externalDelivery: "بیرونی گاہک کو ڈیلیوری",
+  customerName: "گاہک کا نام",
 };
