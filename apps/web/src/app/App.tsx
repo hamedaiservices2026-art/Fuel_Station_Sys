@@ -15,7 +15,14 @@ import { ShiftsPage } from "../features/shifts/ShiftsPage";
 import { ShiftClosePage } from "../features/shift-close/ShiftClosePage";
 import { RaiseRequestForm } from "../features/station/RaiseRequestForm";
 import { StockPanel } from "../features/station/StockPanel";
-import { useBackend, useCatalog, useMe, useOutboxSync, useRequests } from "./backend-context";
+import {
+  outboxOf,
+  useBackend,
+  useCatalog,
+  useMe,
+  useOutboxSync,
+  useRequests,
+} from "./backend-context";
 import { OutboxBar } from "../offline/OutboxBar";
 import { LangSwitch, useT } from "./i18n";
 import { SignIn } from "./SignIn";
@@ -85,6 +92,9 @@ function Shell({ me }: { me: Profile }) {
           <button
             className="btn acc sm"
             onClick={async () => {
+              // Default 58: unsent steps stay on the phone until the same person signs in again.
+              const mine = (await outboxOf(backend).items()).filter((i) => i.owner === me.id);
+              if (mine.length > 0 && !window.confirm(t("signOutUnsent"))) return;
               await backend.signOut();
               client.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
               client.setQueryData(["me"], null);

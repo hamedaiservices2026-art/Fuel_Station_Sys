@@ -402,6 +402,10 @@ const strings = {
     "أُغلقت الوردية على هذا الجوال وستُرسل عند عودة الشبكة. تفتح الوردية التالية بعد الإرسال.",
     "Shift closed on this phone; it will be sent when the signal is back. The next shift opens once it is sent.",
   ],
+  signOutUnsent: [
+    "لديك خطوات لم تُرسل بعد. ستبقى على هذا الجوال وتُرسل عند دخولك مرة أخرى. هل تريد الخروج؟",
+    "You have steps not sent yet. They stay on this phone and are sent when you sign in again. Sign out?",
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

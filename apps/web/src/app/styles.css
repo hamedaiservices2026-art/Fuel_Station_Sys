@@ -619,3 +619,33 @@ select.lang {
   display: grid;
   gap: 8px;
 }
+
+@media (max-width: 860px) {
+  /* Wide tables scroll sideways on a phone instead of squeezing. */
+  table.t {
+    display: block;
+    overflow-x: auto;
+  }
+  .outbox-list {
+    position: fixed;
+    inset-inline: 8px;
+    top: 56px;
+    min-width: 0;
+  }
+}
+
+.outbox label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  .top {
+    flex-wrap: wrap;
+  }
+  .top h2 {
+    font-size: 16px;
+    flex-basis: 100%;
+  }
+}

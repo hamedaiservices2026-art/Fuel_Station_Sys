@@ -144,6 +144,11 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
   };
 
   let lastProfileId: string | null = null;
+  // The session is kept on the phone, so the outbox knows whose items are whose before any
+  // network call succeeds (an app opened without a signal).
+  void sb.auth.getSession().then(({ data }) => {
+    lastProfileId ??= data.session?.user.id ?? null;
+  });
 
   async function profile(): Promise<Profile | null> {
     const { data } = await sb.auth.getUser();
