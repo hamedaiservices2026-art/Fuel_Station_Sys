@@ -96,3 +96,15 @@ All eight were answered "yes" to the suggested answer:
 - Accounts go through the gateway (`CreateUser`, `ResetPassword`), because only the service role may create Supabase Auth users. The code is upper-cased. The account email is `<code>@okten.local`, and the profile is written in the same command. If the profile write fails, the new account is deleted (default 37).
 - Go-live can be done by Management (Settings, Stations) or by the station's supervisor. Before the station is live, the supervisor's Shift close tab shows the go-live form (default 38).
 - The station QR code defaults to `QR-<station code>` when left empty (default 39).
+
+## Plan for the rest of release 1 (10 Dec 2026, from 13:00 Riyadh)
+
+Hamed asked for the rest of release 1 to be planned and built without check-ins. Every new screen comes in Arabic, English and Urdu. The order:
+
+1. **Office forms for requests.** "Create for station" (Management or the region's movement supervisor raises a request for a station) and "External delivery" (a bulk sale to an outside customer, booked straight onto a carrier). Both commands exist in the gateway; these are their screens.
+2. **Notifications list.** The gateway already writes notifications. The bell shows unread ones, and opening the list marks them read (a row-level-security update of `read_at` only).
+3. **Corrections and Day lock.** Management opens a closed shift, changes a reading, dip or takings amount with a reason (`CorrectShift`), and sees correction requests from stations. Management locks a Business day by hand (a `day_locks` row under row-level security); days lock themselves 48 hours after they end.
+4. **Daily sheet, reports and dashboard.** A per-station, per-Business-day sheet that prints on A4. Reports read the `effective_*` views, so corrections show. The dashboard covers stock against capacity, open requests by status, and yesterday's sales.
+5. **Excel export.** Reports download as `.xlsx`, made in the browser.
+
+Photos already have their storage bucket (migration `..0700`), so they are not on this list.
