@@ -236,6 +236,63 @@ describe.skipIf(!DATABASE_URL)("database: migrations, constraints and row-level 
     });
   });
 
+  describe("web app reads of closed shifts", () => {
+    const reads: [string, unknown[]][] = [
+      ["select * from shifts where station_id = $1", [ids.stations.okt001]],
+      ["select * from effective_nozzle_readings where shift_id = $1", [shift1]],
+      ["select * from effective_tank_dips where shift_id = $1", [shift1]],
+      ["select * from office_shift_takings where shift_id = $1", [shift1]],
+      ["select * from shift_prices where shift_id = $1", [shift1]],
+      ["select * from correction_requests", []],
+      ["select station_id, business_date from day_locks", []],
+    ];
+    const run = (user: string) =>
+      as(pool, user, async (c) => {
+        for (const [sql, params] of reads) await c.query(sql, params);
+        return "ok";
+      });
+
+    it("lets Management, movement and station supervisors run the Closed shifts and Reports reads", async () => {
+      expect(await run(ids.users.admin)).toBe("ok");
+      expect(await run(ids.users.msEast)).toBe("ok");
+      expect(await run(ids.users.st001)).toBe("ok");
+    });
+
+    it("shows takings amounts to the office only", async () => {
+      await pool.query(
+        `insert into shift_takings (org_id, shift_id, method_id, amount_halalas)
+         select org_id, $1, id, 1935000 from payment_methods order by code limit 1`,
+        [shift1],
+      );
+      const amounts = (user: string) =>
+        as(pool, user, (c) =>
+          count(
+            c,
+            "select 1 from effective_shift_takings where shift_id = $1 and amount_halalas is not null",
+            [shift1],
+          ),
+        );
+      expect(await amounts(ids.users.admin)).toBe(1);
+      expect(await amounts(ids.users.st001)).toBe(0);
+    });
+
+    it("lets Management lock a day, and no one else", async () => {
+      const lock = (c: pg.PoolClient, date: string) =>
+        c.query("insert into day_locks (org_id, station_id, business_date) values ($1, $2, $3)", [
+          ids.org,
+          ids.stations.okt001,
+          date,
+        ]);
+      expect(
+        await as(pool, ids.users.admin, async (c) => {
+          await lock(c, "2026-12-01");
+          return count(c, "select 1 from day_locks");
+        }),
+      ).toBe(1);
+      await expect(as(pool, ids.users.st001, (c) => lock(c, "2026-12-02"))).rejects.toThrow();
+    });
+  });
+
   describe("region ownership: SQL twin agrees with the domain module", () => {
     const rows = [
       {
