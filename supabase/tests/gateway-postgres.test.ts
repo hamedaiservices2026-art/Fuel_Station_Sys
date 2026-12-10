@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type pg from "pg";
 import {
   createGateway,
-  hashToken,
+  PostgresJobLinkStore,
   PostgresStore,
   SqlActorResolver,
   type Credentials,
@@ -28,6 +28,7 @@ describe.skipIf(!DATABASE_URL)("Command gateway on Postgres", () => {
     const clock = { now: () => now };
     const handle = createGateway({
       store: new PostgresStore(db, clock),
+      jobLinks: new PostgresJobLinkStore(db),
       actors: new SqlActorResolver(db),
       clock,
     });
@@ -83,13 +84,32 @@ describe.skipIf(!DATABASE_URL)("Command gateway on Postgres", () => {
       ),
     ).toMatchObject(ok);
 
-    // The dispatcher shares a Job link; only its hash is stored.
-    const token = "job-link-secret-1";
-    await pool.query(
-      `insert into job_links (org_id, carrier_job_id, token_hash)
-       select org_id, id, $2 from carrier_jobs where request_id = $1 and ended_at is null`,
-      [requestId, await hashToken(token)],
+    // The dispatcher shares a Job link; only its hash is stored, and a new link replaces the old.
+    const first = "job-link-secret-first-0123456789abcdef";
+    const token = "job-link-secret-second-0123456789abcdef";
+    expect(
+      await send("IssueJobLink", { requestId, token: first }, session(ids.users.carB)),
+    ).toMatchObject({
+      code: "not_permitted",
+    });
+    expect(
+      await send("IssueJobLink", { requestId, token: first }, session(ids.users.carA)),
+    ).toMatchObject(ok);
+    expect(await send("IssueJobLink", { requestId, token }, session(ids.users.carA))).toMatchObject(
+      ok,
     );
+    const stored = await pool.query(
+      "select token_hash, revoked_at is not null as revoked from job_links order by created_at, revoked_at nulls last",
+    );
+    expect(stored.rows.map((r) => r.revoked)).toEqual([true, false]);
+    expect(stored.rows.some((r) => r.token_hash === first || r.token_hash === token)).toBe(false);
+    expect(
+      await send(
+        "RecordLoaded",
+        { requestId, loadedLitres: 32_000 },
+        { kind: "job_link", token: first },
+      ),
+    ).toMatchObject({ code: "unauthenticated" });
     const driver: Credentials = { kind: "job_link", token };
     expect(await send("RecordLoaded", { requestId, loadedLitres: 32_000 }, driver)).toMatchObject(
       ok,

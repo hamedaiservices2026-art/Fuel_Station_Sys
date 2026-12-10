@@ -1,6 +1,20 @@
 import { shiftClose, type pricing } from "@okten/domain";
-import type { GoLiveSetup, GoLiveWrite, ShiftSetup, ShiftStore, ShiftWrite } from "./ports";
-import type { PostgresStore } from "./postgres-store";
+import type {
+  ClosedShiftInputs,
+  CommandBase,
+  CorrectionRequestWrite,
+  CorrectionWrite,
+  DraftWrite,
+  GoLiveSetup,
+  GoLiveWrite,
+  JobLinkStore,
+  JobLinkWrite,
+  OpenJob,
+  ShiftSetup,
+  ShiftStore,
+  ShiftWrite,
+} from "./ports";
+import { writeNotification, type PostgresStore } from "./postgres-store";
 import type { SqlClient, SqlDatabase } from "./sql";
 
 class Conflict extends Error {}
@@ -39,7 +53,7 @@ export class PostgresShiftStore implements ShiftStore {
     const nozzles = await this.db.query<{ id: string; tank_id: string; previous: number | null }>(
       `select n.id, n.tank_id,
               coalesce(
-                (select nr.current from nozzle_readings nr join shifts sh on sh.id = nr.shift_id
+                (select nr.current from effective_nozzle_readings nr join shifts sh on sh.id = nr.shift_id
                   where nr.nozzle_id = n.id and sh.ends_at <= $3 order by sh.ends_at desc limit 1),
                 (select o.reading from opening_readings o where o.nozzle_id = n.id)) as previous
        from nozzles n where n.org_id = $1 and n.station_id = $2 and n.active order by n.pump_no, n.nozzle_no`,
@@ -53,7 +67,7 @@ export class PostgresShiftStore implements ShiftStore {
     }>(
       `select t.id, t.product_id, t.capacity_litres,
               coalesce(
-                (select b.dip from tank_shift_balances b join shifts sh on sh.id = b.shift_id
+                (select b.dip from effective_tank_dips b join shifts sh on sh.id = b.shift_id
                   where b.tank_id = t.id and sh.ends_at <= $3 order by sh.ends_at desc limit 1),
                 (select o.dip from opening_dips o where o.tank_id = t.id)) as opening
        from tanks t where t.org_id = $1 and t.station_id = $2 and t.active order by t.code`,
@@ -69,13 +83,6 @@ export class PostgresShiftStore implements ShiftStore {
       `select product_id as "productId", price_halalas as "priceHalalas", valid_from as "validFrom" from product_prices where org_id = $1`,
       [orgId],
     );
-    const settings = await this.db.query<{ key: string; value: number }>(
-      `select key, value from settings where org_id = $1
-         and key in ('tank_variance_bp', 'tank_variance_min_litres', 'unusual_reading_litres')`,
-      [orgId],
-    );
-    const setting = (key: string, fallback: number) =>
-      Number(settings.rows.find((r) => r.key === key)?.value ?? fallback);
     const closed = await this.db.query<{ business_date: string; shift: string }>(
       `select to_char(business_date, 'YYYY-MM-DD') as business_date, shift::text from shifts
        where station_id = $1 and ((business_date = $2 and shift = $3) or (business_date = $4 and shift = $5))`,
@@ -90,8 +97,6 @@ export class PostgresShiftStore implements ShiftStore {
     const prevHours = shiftClose.shiftHours(prev.businessDate, prev.shift, times);
     const isClosed = (date: string, kind: string) =>
       closed.rows.some((r) => r.business_date === date && r.shift === kind);
-    const defaults = shiftClose.DEFAULT_SHIFT_LIMITS;
-
     return {
       context: {
         shiftId,
@@ -109,14 +114,7 @@ export class PostgresShiftStore implements ShiftStore {
         })),
         receipts: receipts.rows,
         prices: prices.rows,
-        limits: {
-          tankVarianceBasisPoints: setting("tank_variance_bp", defaults.tankVarianceBasisPoints),
-          tankVarianceMinLitres: setting(
-            "tank_variance_min_litres",
-            defaults.tankVarianceMinLitres,
-          ),
-          unusualReadingLitres: setting("unusual_reading_litres", defaults.unusualReadingLitres),
-        },
+        limits: await this.loadLimits(orgId),
       },
       goLiveAt: row.go_live_at,
       nozzlesWithoutOpening: nozzles.rows.filter((n) => n.previous === null).map((n) => n.id),
@@ -257,51 +255,268 @@ export class PostgresShiftStore implements ShiftStore {
         );
       }
       await insertMovements(tx, write);
-      for (const n of write.notifications) {
-        const insert = `insert into notifications (org_id, profile_id, kind, ref) select $1, p.id, $2, $3 from profiles p where p.org_id = $1 and p.active and `;
-        if (n.audience.kind === "management")
-          await tx.query(`${insert} p.role = 'management'`, [write.orgId, n.kind, n.ref]);
-        if (n.audience.kind === "region_owner") {
-          await tx.query(
-            `${insert} p.id = (select app.region_owner(s.region_id) from stations s where s.id = $4)`,
-            [write.orgId, n.kind, n.ref, n.audience.stationId],
-          );
-        }
-      }
+      for (const n of write.notifications) await writeNotification(tx, write.orgId, n);
+      await tx.query(
+        "delete from shift_drafts where station_id = $1 and business_date = $2 and shift = $3",
+        [write.stationId, write.businessDate, write.shift],
+      );
     });
   }
 
-  private async inTransaction(
-    write: Pick<
-      ShiftWrite,
-      "commandId" | "orgId" | "type" | "actor" | "issuedAt" | "deviceId" | "outcome"
-    >,
-    fn: (tx: SqlClient) => Promise<void>,
-  ): Promise<"committed" | "conflict"> {
-    try {
-      await this.db.transaction(async (tx) => {
-        const logged = await tx.query(
-          `insert into command_log (command_id, org_id, type, actor, issued_at, device_id, outcome)
-           values ($1, $2, $3, $4, $5, $6, $7) on conflict (command_id) do nothing returning command_id`,
-          [
-            write.commandId,
-            write.orgId,
-            write.type,
-            JSON.stringify(write.actor),
-            write.issuedAt,
-            write.deviceId,
-            JSON.stringify(write.outcome),
-          ],
+  async findClosedShiftId(
+    orgId: string,
+    stationId: string,
+    businessDate: string,
+    shift: shiftClose.ShiftKind,
+  ): Promise<string | null> {
+    const { rows } = await this.db.query<{ id: string }>(
+      "select id from shifts where org_id = $1 and station_id = $2 and business_date = $3 and shift = $4",
+      [orgId, stationId, businessDate, shift],
+    );
+    return rows[0]?.id ?? null;
+  }
+
+  /** A closed shift rebuilt from its effective figures, as if it were being closed again. */
+  async loadClosedShift(orgId: string, shiftId: string): Promise<ClosedShiftInputs | null> {
+    const found = await this.db.query<{
+      station_id: string;
+      business_date: string;
+      shift: shiftClose.ShiftKind;
+      starts_at: Date;
+      ends_at: Date;
+      attendant_names: string[];
+    }>(
+      `select station_id, to_char(business_date, 'YYYY-MM-DD') as business_date, shift::text as shift,
+              starts_at, ends_at, attendant_names
+       from shifts where org_id = $1 and id = $2`,
+      [orgId, shiftId],
+    );
+    const row = found.rows[0];
+    if (!row) return null;
+    const readings = await this.db.query<{
+      nozzle_id: string;
+      tank_id: string;
+      previous: number;
+      current: number;
+      photo_path: string;
+    }>(
+      `select r.nozzle_id, n.tank_id, r.previous, r.current, r.photo_path
+       from effective_nozzle_readings r join nozzles n on n.id = r.nozzle_id
+       where r.shift_id = $1 order by n.pump_no, n.nozzle_no`,
+      [shiftId],
+    );
+    const tanks = await this.db.query<{
+      tank_id: string;
+      product_id: string;
+      capacity_litres: number;
+      opening: number;
+      received: number;
+      dip: number;
+    }>(
+      `select b.tank_id, t.product_id, t.capacity_litres, b.opening, b.received, b.dip
+       from effective_tank_dips b join tanks t on t.id = b.tank_id where b.shift_id = $1 order by t.code`,
+      [shiftId],
+    );
+    const takings = await this.db.query<{ methodId: string; amountHalalas: string }>(
+      `select method_id as "methodId", amount_halalas as "amountHalalas"
+       from effective_shift_takings where shift_id = $1 and amount_halalas is not null`,
+      [shiftId],
+    );
+    const prices = await this.db.query<{ productId: string; priceHalalas: number }>(
+      `select product_id as "productId", price_halalas as "priceHalalas" from shift_prices where shift_id = $1`,
+      [shiftId],
+    );
+    const start = row.starts_at;
+    return {
+      stationId: row.station_id,
+      businessDate: row.business_date,
+      shift: row.shift,
+      calendar: await this.store.loadDayCalendar(orgId, row.station_id),
+      inputs: {
+        draft: {
+          attendantNames: row.attendant_names,
+          readings: readings.rows.map((r) => ({
+            nozzleId: r.nozzle_id,
+            current: r.current,
+            photoPath: r.photo_path,
+          })),
+          dips: tanks.rows.map((t) => ({ tankId: t.tank_id, dip: t.dip })),
+          takings: takings.rows.map((t) => ({
+            methodId: t.methodId,
+            amountHalalas: Number(t.amountHalalas),
+          })),
+        },
+        context: {
+          shiftId,
+          start,
+          end: row.ends_at,
+          alreadyClosed: true,
+          nozzles: readings.rows.map((r) => ({
+            id: r.nozzle_id,
+            tankId: r.tank_id,
+            previous: r.previous,
+          })),
+          tanks: tanks.rows.map((t) => ({
+            id: t.tank_id,
+            productId: t.product_id,
+            capacityLitres: t.capacity_litres,
+            opening: t.opening,
+          })),
+          // What the shift received, already settled at close: counted once, inside its hours.
+          receipts: tanks.rows
+            .filter((t) => t.received > 0)
+            .map((t) => ({ tankId: t.tank_id, litres: t.received, at: start })),
+          prices: prices.rows.map((p) => ({ ...p, validFrom: start })),
+          limits: await this.loadLimits(orgId),
+        },
+      },
+    };
+  }
+
+  async commitCorrection(write: CorrectionWrite): Promise<"committed" | "conflict"> {
+    const { record } = write;
+    return this.inTransaction(write, async (tx) => {
+      await tx.query(
+        `insert into corrections (id, org_id, shift_id, next_shift_id, change, reason, figures, at, by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          record.id,
+          write.orgId,
+          record.shift.shiftId,
+          record.next?.shiftId ?? null,
+          JSON.stringify(record.change),
+          record.reason,
+          JSON.stringify({ shift: record.shift, next: record.next, handOver: record.handOver }),
+          record.at,
+          write.actor.profileId,
+        ],
+      );
+      for (const v of write.values) {
+        await tx.query(
+          `insert into correction_values (org_id, correction_id, shift_id, kind, ref_id, value, at)
+           values ($1, $2, $3, $4, $5, $6, $7)`,
+          [write.orgId, record.id, v.shiftId, v.kind, v.refId, v.value, record.at],
         );
-        if (logged.rows.length === 0) throw new Conflict();
-        await fn(tx);
-      });
-      return "committed";
-    } catch (error) {
-      if (error instanceof Conflict || (error as { code?: string }).code === "23505")
-        return "conflict";
-      throw error;
-    }
+      }
+      if (write.correctionRequestId) {
+        await tx.query(
+          "update correction_requests set correction_id = $1 where id = $2 and org_id = $3 and correction_id is null",
+          [record.id, write.correctionRequestId, write.orgId],
+        );
+      }
+      await insertMovements(tx, write);
+      for (const n of write.notifications) await writeNotification(tx, write.orgId, n);
+    });
+  }
+
+  async commitCorrectionRequest(write: CorrectionRequestWrite): Promise<"committed" | "conflict"> {
+    return this.inTransaction(write, async (tx) => {
+      await tx.query(
+        `insert into correction_requests (id, org_id, shift_id, note, requested_by, requested_at)
+         values ($1, $2, $3, $4, $5, now())`,
+        [write.correctionRequestId, write.orgId, write.shiftId, write.note, write.actor.profileId],
+      );
+      for (const n of write.notifications) await writeNotification(tx, write.orgId, n);
+    });
+  }
+
+  async saveDraft(write: DraftWrite): Promise<"committed" | "conflict"> {
+    return this.inTransaction(write, async (tx) => {
+      await tx.query(
+        `insert into shift_drafts (station_id, business_date, shift, org_id, draft, saved_at, saved_by)
+         values ($1, $2, $3, $4, $5, now(), $6)
+         on conflict (station_id, business_date, shift)
+         do update set draft = excluded.draft, saved_at = excluded.saved_at, saved_by = excluded.saved_by`,
+        [
+          write.stationId,
+          write.businessDate,
+          write.shift,
+          write.orgId,
+          JSON.stringify(write.draft),
+          write.actor.profileId,
+        ],
+      );
+    });
+  }
+
+  private async loadLimits(orgId: string): Promise<shiftClose.ShiftLimits> {
+    const settings = await this.db.query<{ key: string; value: number }>(
+      `select key, value from settings where org_id = $1
+         and key in ('tank_variance_bp', 'tank_variance_min_litres', 'unusual_reading_litres')`,
+      [orgId],
+    );
+    const setting = (key: string, fallback: number) =>
+      Number(settings.rows.find((r) => r.key === key)?.value ?? fallback);
+    const defaults = shiftClose.DEFAULT_SHIFT_LIMITS;
+    return {
+      tankVarianceBasisPoints: setting("tank_variance_bp", defaults.tankVarianceBasisPoints),
+      tankVarianceMinLitres: setting("tank_variance_min_litres", defaults.tankVarianceMinLitres),
+      unusualReadingLitres: setting("unusual_reading_litres", defaults.unusualReadingLitres),
+    };
+  }
+
+  private inTransaction(write: CommandBase, fn: (tx: SqlClient) => Promise<void>) {
+    return logAndRun(this.db, write, fn);
+  }
+}
+
+/** Job links in Postgres: one active link per open carrier job. */
+export class PostgresJobLinkStore implements JobLinkStore {
+  constructor(private readonly db: SqlDatabase) {}
+
+  async openJobOf(orgId: string, requestId: string): Promise<OpenJob | null> {
+    const { rows } = await this.db.query<OpenJob>(
+      `select j.id as "carrierJobId", j.carrier_id as "carrierId", r.status::text as status
+       from carrier_jobs j join fuel_requests r on r.id = j.request_id
+       where r.org_id = $1 and j.request_id = $2 and j.ended_at is null`,
+      [orgId, requestId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async commitJobLink(write: JobLinkWrite): Promise<"committed" | "conflict"> {
+    return logAndRun(this.db, write, async (tx) => {
+      await tx.query(
+        "update job_links set revoked_at = now() where carrier_job_id = $1 and revoked_at is null",
+        [write.carrierJobId],
+      );
+      await tx.query(
+        "insert into job_links (org_id, carrier_job_id, token_hash) values ($1, $2, $3)",
+        [write.orgId, write.carrierJobId, write.tokenHash],
+      );
+    });
+  }
+}
+
+/** Log the command and run its writes in one transaction; "conflict" if the id was taken. */
+async function logAndRun(
+  db: SqlDatabase,
+  write: CommandBase,
+  fn: (tx: SqlClient) => Promise<void>,
+): Promise<"committed" | "conflict"> {
+  try {
+    await db.transaction(async (tx) => {
+      const logged = await tx.query(
+        `insert into command_log (command_id, org_id, type, actor, issued_at, device_id, outcome)
+         values ($1, $2, $3, $4, $5, $6, $7) on conflict (command_id) do nothing returning command_id`,
+        [
+          write.commandId,
+          write.orgId,
+          write.type,
+          JSON.stringify(write.actor),
+          write.issuedAt,
+          write.deviceId,
+          JSON.stringify(write.outcome),
+        ],
+      );
+      if (logged.rows.length === 0) throw new Conflict();
+      await fn(tx);
+    });
+    return "committed";
+  } catch (error) {
+    if (error instanceof Conflict || (error as { code?: string }).code === "23505")
+      return "conflict";
+    throw error;
   }
 }
 

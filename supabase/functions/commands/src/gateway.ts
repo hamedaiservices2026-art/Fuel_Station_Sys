@@ -1,6 +1,8 @@
 import {
   commandEnvelope,
+  jobLinkPayloads,
   requestCommandPayloads,
+  shiftFollowUpPayloads,
   shiftCommandPayloads,
   type RequestCommandType,
 } from "@okten/contracts";
@@ -16,6 +18,7 @@ import type {
 } from "./ports";
 import { refused } from "./outcome";
 import { handleShiftCommand } from "./shift-commands";
+import { handleFollowUpCommand, handleJobLinkCommand } from "./follow-up-commands";
 
 type RequestEvent = fuelRequest.RequestEvent;
 type FuelRequest = fuelRequest.FuelRequest;
@@ -27,7 +30,7 @@ const CREATION_TYPES = new Set(["RaiseRequests", "CreateForStation", "BookExtern
  * envelope, answer a repeated command id with its first answer, resolve the actor, load the state,
  * run the domain's decide, and write rows, events, movements and notifications in one commit.
  */
-export function createGateway({ store, shifts, actors, clock }: GatewayPorts) {
+export function createGateway({ store, shifts, jobLinks, actors, clock }: GatewayPorts) {
   return async function handle(raw: unknown, credentials: Credentials): Promise<Outcome> {
     const parsedEnvelope = commandEnvelope.safeParse(raw);
     if (!parsedEnvelope.success)
@@ -62,6 +65,14 @@ export function createGateway({ store, shifts, actors, clock }: GatewayPorts) {
     if (envelope.type in shiftCommandPayloads) {
       if (!shifts) return refuse("unknown_command", `Unknown command ${envelope.type}`);
       return handleShiftCommand(envelope, resolved, base, refuse, { store, shifts, clock });
+    }
+    if (envelope.type in shiftFollowUpPayloads) {
+      if (!shifts) return refuse("unknown_command", `Unknown command ${envelope.type}`);
+      return handleFollowUpCommand(envelope, resolved, base, refuse, { store, shifts, clock });
+    }
+    if (envelope.type in jobLinkPayloads) {
+      if (!jobLinks) return refuse("unknown_command", `Unknown command ${envelope.type}`);
+      return handleJobLinkCommand(envelope, resolved, base, refuse, { store, jobLinks });
     }
     if (!(envelope.type in requestCommandPayloads)) {
       return refuse("unknown_command", `Unknown command ${envelope.type}`);

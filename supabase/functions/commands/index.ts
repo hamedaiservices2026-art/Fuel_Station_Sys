@@ -3,6 +3,8 @@
 import pg from "pg";
 import {
   createGateway,
+  PostgresJobLinkStore,
+  PostgresShiftStore,
   PostgresStore,
   SqlActorResolver,
   type Credentials,
@@ -34,8 +36,11 @@ const db: SqlDatabase = {
   },
 };
 const clock = { now: () => new Date() };
+const store = new PostgresStore(db, clock);
 const handle = createGateway({
-  store: new PostgresStore(db, clock),
+  store,
+  shifts: new PostgresShiftStore(db, store),
+  jobLinks: new PostgresJobLinkStore(db),
   actors: new SqlActorResolver(db),
   clock,
 });

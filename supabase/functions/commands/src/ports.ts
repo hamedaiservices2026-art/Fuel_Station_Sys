@@ -1,4 +1,4 @@
-import type { fuelRequest, ledger, regionOwnership, shiftClose } from "@okten/domain";
+import type { corrections, fuelRequest, ledger, regionOwnership, shiftClose } from "@okten/domain";
 
 type Actor = fuelRequest.Actor;
 
@@ -164,8 +164,67 @@ export interface GoLiveWrite {
   movements: MovementRow[];
 }
 
+/** A closed shift as its effective figures stand now (corrections applied), ready to recompute. */
+export interface ClosedShiftInputs {
+  inputs: corrections.ShiftInputs;
+  stationId: string;
+  businessDate: string;
+  shift: shiftClose.ShiftKind;
+  calendar: ledger.DayCalendar;
+}
+
+/** What every write carries for the command log. */
+export interface CommandBase {
+  orgId: string;
+  commandId: string;
+  type: string;
+  actor: ResolvedActor;
+  issuedAt: Date;
+  deviceId: string | null;
+  outcome: Outcome;
+}
+
+export interface CorrectionWrite extends CommandBase {
+  stationId: string;
+  record: corrections.CorrectionRecord;
+  /** The effective values the correction sets, per shift. */
+  values: {
+    shiftId: string;
+    kind: "current" | "previous" | "dip" | "opening" | "takings";
+    refId: string;
+    value: number;
+  }[];
+  correctionRequestId: string | null;
+  movements: MovementRow[];
+  notifications: NotificationIntent[];
+}
+
+export interface CorrectionRequestWrite extends CommandBase {
+  correctionRequestId: string;
+  shiftId: string;
+  note: string;
+  notifications: NotificationIntent[];
+}
+
+export interface DraftWrite extends CommandBase {
+  stationId: string;
+  businessDate: string;
+  shift: shiftClose.ShiftKind;
+  draft: shiftClose.ShiftDraft;
+}
+
 /** The shift side of the store; a gateway without it refuses shift commands. */
 export interface ShiftStore {
+  loadClosedShift(orgId: string, shiftId: string): Promise<ClosedShiftInputs | null>;
+  findClosedShiftId(
+    orgId: string,
+    stationId: string,
+    businessDate: string,
+    shift: shiftClose.ShiftKind,
+  ): Promise<string | null>;
+  commitCorrection(write: CorrectionWrite): Promise<"committed" | "conflict">;
+  commitCorrectionRequest(write: CorrectionRequestWrite): Promise<"committed" | "conflict">;
+  saveDraft(write: DraftWrite): Promise<"committed" | "conflict">;
   loadShiftSetup(
     orgId: string,
     stationId: string,
@@ -178,9 +237,27 @@ export interface ShiftStore {
   commitGoLive(write: GoLiveWrite): Promise<"committed" | "conflict">;
 }
 
+export interface OpenJob {
+  carrierJobId: string;
+  carrierId: string;
+  status: fuelRequest.RequestStatus;
+}
+
+export interface JobLinkWrite extends CommandBase {
+  carrierJobId: string;
+  tokenHash: string;
+}
+
+/** Job links: one active link per open carrier job. */
+export interface JobLinkStore {
+  openJobOf(orgId: string, requestId: string): Promise<OpenJob | null>;
+  commitJobLink(write: JobLinkWrite): Promise<"committed" | "conflict">;
+}
+
 export interface GatewayPorts {
   store: Store;
   shifts?: ShiftStore;
+  jobLinks?: JobLinkStore;
   actors: ActorResolver;
   clock: Clock;
 }

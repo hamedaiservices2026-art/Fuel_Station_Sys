@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { previousShift, shiftHours } from "./shift-hours";
+import { nextShift, previousShift, shiftHours } from "./shift-hours";
 
 const times = { morningStart: "06:00", nightStart: "18:00" };
 
@@ -34,6 +34,19 @@ describe("previousShift", () => {
     expect(previousShift("2026-12-09", "morning")).toEqual({
       businessDate: "2026-12-08",
       shift: "night",
+    });
+  });
+});
+
+describe("nextShift", () => {
+  it("is the same day's Night after a Morning, and the next day's Morning after a Night", () => {
+    expect(nextShift("2026-12-09", "morning")).toEqual({
+      businessDate: "2026-12-09",
+      shift: "night",
+    });
+    expect(nextShift("2026-12-09", "night")).toEqual({
+      businessDate: "2026-12-10",
+      shift: "morning",
     });
   });
 });

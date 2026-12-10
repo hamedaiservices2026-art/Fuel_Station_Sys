@@ -393,7 +393,7 @@ async function writeMovement(tx: SqlClient, write: Write, m: Write["movements"][
 }
 
 /** Turn an audience into one notification row per active profile. */
-async function writeNotification(tx: SqlClient, orgId: string, n: NotificationIntent) {
+export async function writeNotification(tx: SqlClient, orgId: string, n: NotificationIntent) {
   const insert = `insert into notifications (org_id, profile_id, kind, ref) select $1, p.id, $2, $3 from profiles p where p.org_id = $1 and p.active and `;
   const a = n.audience;
   switch (a.kind) {

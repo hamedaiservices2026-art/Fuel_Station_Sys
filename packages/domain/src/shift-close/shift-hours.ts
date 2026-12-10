@@ -35,3 +35,13 @@ export function previousShift(
     ? { businessDate, shift: "morning" }
     : { businessDate: addDays(businessDate, -1), shift: "night" };
 }
+
+/** The Shift this one hands over to. */
+export function nextShift(
+  businessDate: LocalDate,
+  shift: ShiftKind,
+): { businessDate: LocalDate; shift: ShiftKind } {
+  return shift === "morning"
+    ? { businessDate, shift: "night" }
+    : { businessDate: addDays(businessDate, 1), shift: "morning" };
+}

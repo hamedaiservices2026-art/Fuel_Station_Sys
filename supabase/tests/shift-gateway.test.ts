@@ -27,6 +27,8 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
   const [n1, n2] = [randomUUID(), randomUUID()];
   const supervisor = randomUUID();
   let cash = "";
+  let morningId = "";
+  let nightId = "";
   const session = (userId: string): Credentials => ({ kind: "session", userId });
 
   beforeAll(async () => {
@@ -142,6 +144,7 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
   it("closes the Morning shift: figures, money, and stock equal to the dip", async () => {
     const commandId = randomUUID();
     const morning = close("morning");
+    morningId = morning.shiftId;
     const outcome = await send("CloseShift", morning, session(supervisor), commandId);
     expect(outcome).toMatchObject({ status: "accepted", shiftId: morning.shiftId });
     expect(await send("CloseShift", morning, session(supervisor), commandId)).toEqual(outcome);
@@ -183,6 +186,7 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
       dips: [{ tankId: tank, dip: 14_400 }],
       takings: [{ methodId: cash, amountHalalas: 460_000 }],
     });
+    nightId = night.shiftId;
     expect(await send("CloseShift", night, session(supervisor))).toMatchObject({
       status: "accepted",
     });
@@ -212,5 +216,137 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
     );
     expect(days.rows).toEqual([{ d: "2026-12-09" }]);
     expect(await stock()).toBe(14_400);
+  });
+
+  const correct = (shiftId: string, change: unknown, over: Record<string, unknown> = {}) => ({
+    correctionId: randomUUID(),
+    shiftId,
+    change,
+    reason: "Attendant misread the meter",
+    ...over,
+  });
+
+  it("lets the station ask for a correction, and tells Management", async () => {
+    const correctionRequestId = randomUUID();
+    expect(
+      await send(
+        "RequestCorrection",
+        { correctionRequestId, shiftId: morningId, note: "Nozzle 1 was 3,900" },
+        session(supervisor),
+      ),
+    ).toMatchObject({ status: "accepted" });
+    const told = await pool.query(
+      "select count(*)::int as n from notifications where kind = 'correction_requested' and ref = $1",
+      [morningId],
+    );
+    expect(told.rows[0].n).toBeGreaterThan(0);
+    expect(
+      await send(
+        "CorrectShift",
+        correct(morningId, { kind: "meter_reading", nozzleId: n1, current: 3_900 }),
+        session(supervisor),
+      ),
+    ).toMatchObject({ code: "not_permitted" });
+
+    // Morning: 3,400 L dispensed, variance -120. Night now starts from 3,900: 2,100 L, variance +20.
+    const outcome = await send(
+      "CorrectShift",
+      correct(
+        morningId,
+        { kind: "meter_reading", nozzleId: n1, current: 3_900 },
+        { correctionRequestId },
+      ),
+      session(ids.users.admin),
+    );
+    expect(outcome).toMatchObject({ status: "accepted", shiftId: morningId });
+    const readings = await pool.query(
+      `select shift_id, previous, current from effective_nozzle_readings where nozzle_id = $1 and shift_id = any($2)`,
+      [n1, [morningId, nightId]],
+    );
+    expect(readings.rows).toEqual(
+      expect.arrayContaining([
+        { shift_id: morningId, previous: 1_000, current: 3_900 },
+        { shift_id: nightId, previous: 3_900, current: 6_000 },
+      ]),
+    );
+    const record = await pool.query(
+      "select next_shift_id, figures from corrections where shift_id = $1",
+      [morningId],
+    );
+    expect(record.rows[0].next_shift_id).toBe(nightId);
+    expect(record.rows[0].figures.shift.after.tanks[0]).toMatchObject({
+      dispensed: 3_400,
+      stockVariance: -120,
+    });
+    expect(record.rows[0].figures.next.after.tanks[0]).toMatchObject({
+      dispensed: 2_100,
+      stockVariance: 20,
+    });
+    const linked = await pool.query("select correction_id from correction_requests where id = $1", [
+      correctionRequestId,
+    ]);
+    expect(linked.rows[0].correction_id).not.toBeNull();
+    // Correction movements net to zero: stock still equals the last dip.
+    expect(await stock()).toBe(14_400);
+    const told2 = await pool.query(
+      "select count(*)::int as n from notifications where kind = 'shift_corrected' and ref = $1",
+      [morningId],
+    );
+    expect(told2.rows[0].n).toBe(1);
+  });
+
+  it("hands a corrected dip to the open next shift", async () => {
+    expect(
+      await send(
+        "CorrectShift",
+        correct(nightId, { kind: "dip", tankId: tank, dip: 14_450 }, { reason: "Re-dipped" }),
+        session(ids.users.admin),
+      ),
+    ).toMatchObject({ status: "accepted" });
+    expect(await stock()).toBe(14_450);
+  });
+
+  it("saves the open shift's draft, refuses a draft for a closed shift, and drops the draft at close", async () => {
+    const draft = {
+      attendantNames: ["Yousef"],
+      readings: [{ nozzleId: n1, current: 6_200, photoPath: null }],
+      dips: [],
+      takings: [],
+    };
+    const save = (businessDate: string, shift: "morning" | "night") =>
+      send(
+        "SaveShiftDraft",
+        { stationId: station, businessDate, shift, draft },
+        session(supervisor),
+      );
+    expect(await save("2026-12-09", "night")).toMatchObject({ code: "already_closed" });
+    expect(await save("2026-12-10", "morning")).toMatchObject({ status: "accepted" });
+    expect(await save("2026-12-10", "morning")).toMatchObject({ status: "accepted" });
+    const saved = await as(pool, supervisor, (c) =>
+      c.query("select draft from shift_drafts").then((r) => r.rows),
+    );
+    expect(saved).toEqual([{ draft }]);
+
+    clockNow = new Date("2026-12-10T18:10:00+03:00");
+    // Opening is the corrected dip 14,450; 500 L dispensed, book 13,950, dip 14,000.
+    const morning = close("morning", {
+      businessDate: "2026-12-10",
+      readings: [
+        { nozzleId: n1, current: 6_500, photoPath: "a" },
+        { nozzleId: n2, current: 2_500, photoPath: "b" },
+      ],
+      dips: [{ tankId: tank, dip: 14_000 }],
+      takings: [{ methodId: cash, amountHalalas: 116_500 }],
+    });
+    expect(await send("CloseShift", morning, session(supervisor))).toMatchObject({
+      status: "accepted",
+    });
+    const balance = await pool.query(
+      "select opening, dispensed, variance from tank_shift_balances where shift_id = $1",
+      [morning.shiftId],
+    );
+    expect(balance.rows).toEqual([{ opening: 14_450, dispensed: 500, variance: 50 }]);
+    expect((await pool.query("select * from shift_drafts")).rows).toEqual([]);
+    expect(await stock()).toBe(14_000);
   });
 });
