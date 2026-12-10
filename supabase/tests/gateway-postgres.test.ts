@@ -111,6 +111,19 @@ describe.skipIf(!DATABASE_URL)("Command gateway on Postgres", () => {
       ),
     ).toMatchObject({ code: "unauthenticated" });
     const driver: Credentials = { kind: "job_link", token };
+    // The Driver's page reads the job without an account; the replaced link opens nothing.
+    const opened = await as(pool, null, (c) =>
+      c.query("select job_for_link($1) as j, job_for_link($2) as old", [token, first]),
+    );
+    expect(opened.rows[0].j).toMatchObject({
+      requestId,
+      status: "accepted",
+      productCode: "95",
+      station: { code: "OKT-001" },
+      bookingNo: "B-77",
+      plate: "ABC 1234",
+    });
+    expect(opened.rows[0].old).toBeNull();
     expect(await send("RecordLoaded", { requestId, loadedLitres: 32_000 }, driver)).toMatchObject(
       ok,
     );

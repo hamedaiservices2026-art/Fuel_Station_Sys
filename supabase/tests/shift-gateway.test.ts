@@ -347,6 +347,15 @@ describe.skipIf(!DATABASE_URL)("go-live and shift close through the gateway on P
     );
     expect(balance.rows).toEqual([{ opening: 14_450, dispensed: 500, variance: 50 }]);
     expect((await pool.query("select * from shift_drafts")).rows).toEqual([]);
+    // What the next shift starts from, as the station's screen reads it.
+    const handover = await as(pool, supervisor, (c) =>
+      c.query(
+        `select (select previous from nozzle_handover where nozzle_id = $1) as reading,
+                (select opening from tank_handover where tank_id = $2) as dip`,
+        [n1, tank],
+      ),
+    );
+    expect(handover.rows[0]).toEqual({ reading: 6_500, dip: 14_000 });
     expect(await stock()).toBe(14_000);
   });
 });

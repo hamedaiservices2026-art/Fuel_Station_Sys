@@ -1,4 +1,4 @@
-import { addDays, riyadhInstant, type LocalDate } from "../shared/time";
+import { addDays, riyadhDate, riyadhInstant, type LocalDate } from "../shared/time";
 import type { Instant } from "../shared/units";
 
 export type ShiftKind = "morning" | "night";
@@ -44,4 +44,21 @@ export function nextShift(
   return shift === "morning"
     ? { businessDate, shift: "night" }
     : { businessDate: addDays(businessDate, 1), shift: "morning" };
+}
+
+/** The Shift whose hours include an instant. */
+export function shiftAt(
+  at: Instant,
+  times: ShiftTimes,
+): { businessDate: LocalDate; shift: ShiftKind } {
+  const today = riyadhDate(at);
+  for (const candidate of [
+    { businessDate: addDays(today, -1), shift: "night" as const },
+    { businessDate: today, shift: "morning" as const },
+    { businessDate: today, shift: "night" as const },
+  ]) {
+    const { start, end } = shiftHours(candidate.businessDate, candidate.shift, times);
+    if (at >= start && at < end) return candidate;
+  }
+  throw new Error("Shift times leave a gap"); // unreachable: the three shifts cover the whole day
 }

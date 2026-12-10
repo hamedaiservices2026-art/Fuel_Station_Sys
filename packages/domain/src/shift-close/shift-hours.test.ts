@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextShift, previousShift, shiftHours } from "./shift-hours";
+import { nextShift, previousShift, shiftAt, shiftHours } from "./shift-hours";
 
 const times = { morningStart: "06:00", nightStart: "18:00" };
 
@@ -47,6 +47,31 @@ describe("nextShift", () => {
     expect(nextShift("2026-12-09", "night")).toEqual({
       businessDate: "2026-12-10",
       shift: "morning",
+    });
+  });
+});
+
+describe("shiftAt", () => {
+  const times = { morningStart: "06:00", nightStart: "18:00" };
+  it("finds the Shift whose hours include an instant", () => {
+    expect(shiftAt(new Date("2026-12-09T06:00:00+03:00"), times)).toEqual({
+      businessDate: "2026-12-09",
+      shift: "morning",
+    });
+    expect(shiftAt(new Date("2026-12-09T17:59:59+03:00"), times)).toEqual({
+      businessDate: "2026-12-09",
+      shift: "morning",
+    });
+    expect(shiftAt(new Date("2026-12-09T18:00:00+03:00"), times)).toEqual({
+      businessDate: "2026-12-09",
+      shift: "night",
+    });
+  });
+
+  it("gives the small hours to the Night shift of the day before", () => {
+    expect(shiftAt(new Date("2026-12-10T05:59:00+03:00"), times)).toEqual({
+      businessDate: "2026-12-09",
+      shift: "night",
     });
   });
 });
