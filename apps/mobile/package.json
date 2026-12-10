@@ -10,6 +10,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@expo-google-fonts/lexend-deca": "0.4.1",
+    "@expo-google-fonts/noto-kufi-arabic": "0.4.3",
+    "@expo-google-fonts/noto-sans-arabic": "0.4.3",
     "@okten/client": "workspace:*",
     "@okten/contracts": "workspace:*",
     "@okten/domain": "workspace:*",
@@ -25,6 +28,7 @@
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-file-system": "~58.0.17",
+    "expo-font": "~58.0.12",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
@@ -37,7 +41,8 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0"
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",

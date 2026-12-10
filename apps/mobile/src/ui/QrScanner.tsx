@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useT } from "../lib/i18n";
+import { Icon } from "./brand";
 import { Button, Note } from "./kit";
+import { C } from "./theme";
 
 /**
  * Read the station's QR code with the camera. Typing the code stays possible for a damaged QR or
@@ -18,7 +20,12 @@ export function QrScanner({ onCode }: { onCode: (code: string) => void }) {
   };
   return (
     <>
-      <Button tone="ghost" label={t("scanQr")} onPress={() => void start()} />
+      <Button
+        tone="primary"
+        icon={<Icon name="qr" color="#fff" />}
+        label={t("scanQr")}
+        onPress={() => void start()}
+      />
       {permission && !permission.granted && !permission.canAskAgain && (
         <Note tone="bad">{t("cameraRefused")}</Note>
       )}
@@ -33,6 +40,7 @@ export function QrScanner({ onCode }: { onCode: (code: string) => void }) {
               onCode(data.trim());
             }}
           />
+          <View pointerEvents="none" style={st.frame} />
           <View style={st.close}>
             <Button tone="ghost" label={t("cancel")} onPress={() => setOpen(false)} />
           </View>
@@ -44,5 +52,15 @@ export function QrScanner({ onCode }: { onCode: (code: string) => void }) {
 
 const st = StyleSheet.create({
   full: { flex: 1, backgroundColor: "#000" },
+  frame: {
+    position: "absolute",
+    top: "25%",
+    alignSelf: "center",
+    width: 240,
+    height: 240,
+    borderRadius: 14,
+    borderWidth: 4,
+    borderColor: C.teal,
+  },
   close: { position: "absolute", bottom: 40, left: 20, right: 20 },
 });

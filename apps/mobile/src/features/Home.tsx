@@ -1,6 +1,8 @@
 import type { Profile } from "@okten/client";
 import { useMe, useOutboxSync } from "../lib/app-context";
-import { Loading, Screen } from "../ui/kit";
+import { View } from "react-native";
+import { GaugeMark } from "../ui/brand";
+import { C } from "../ui/theme";
 import { MyJobs } from "./MyJobs";
 import { OfficeOnly } from "./OfficeOnly";
 import { SignIn } from "./SignIn";
@@ -11,9 +13,16 @@ export function Home() {
   const me = useMe();
   if (me.isLoading)
     return (
-      <Screen>
-        <Loading />
-      </Screen>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: C.indigo,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <GaugeMark size={64} />
+      </View>
     );
   if (!me.data) return <SignIn />;
   return <SignedIn me={me.data} />;

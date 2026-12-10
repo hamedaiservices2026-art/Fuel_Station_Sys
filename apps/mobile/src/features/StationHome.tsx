@@ -1,28 +1,30 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { fuelRequest } from "@okten/domain";
 import { stationFacts, type Catalog, type Profile, type RequestRow } from "@okten/client";
 import { useBackend, useCatalog, useCommand, useRequests, useStock } from "../lib/app-context";
 import { fmtLitres, useName, useT } from "../lib/i18n";
-import { TopBar } from "../ui/top-bar";
+import { TabBar, TopBar } from "../ui/top-bar";
+import { Plate, RouteStrip, TankGauge } from "../ui/brand";
 import {
   Button,
-  C,
   Card,
   Field,
-  H,
+  Figures,
   Loading,
   Note,
-  Num,
+  Pill,
   QueuedNote,
   RefusalNote,
   Row,
-  s,
   Screen,
+  Section,
   StatusPill,
   T,
+  Txt,
 } from "../ui/kit";
+import { C } from "../ui/theme";
 import { ShiftClose } from "./ShiftClose";
 
 type Tab = "tabStation" | "tabShift";
@@ -35,23 +37,17 @@ export function StationHome({ me }: { me: Profile }) {
   const stationId = me.stationId ?? "";
   return (
     <Screen
-      header={
-        <>
-          <TopBar me={me} />
-          <View style={[s.row, { padding: 8, backgroundColor: C.card }]}>
-            {(["tabStation", "tabShift"] as const).map((k) => (
-              <Pressable
-                key={k}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === k }}
-                onPress={() => setTab(k)}
-                style={[s.lang, { flex: 1, alignItems: "center" }, tab === k && s.langOn]}
-              >
-                <Text style={tab === k ? s.btnText : s.tx}>{t(k)}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </>
+      scroll={tab !== "tabShift"}
+      header={<TopBar me={me} title={t(tab)} />}
+      footer={
+        <TabBar
+          current={tab}
+          onChange={setTab}
+          tabs={[
+            { key: "tabStation", label: t("tabStation"), icon: "station" },
+            { key: "tabShift", label: t("tabShift"), icon: "shift" },
+          ]}
+        />
       }
     >
       {!catalog.data ? (
@@ -75,32 +71,50 @@ function StockPanel({ stationId, catalog }: { stationId: string; catalog: Catalo
   const stock = useStock(stationId);
   const tanks = catalog.tanks.filter((k) => k.stationId === stationId);
   return (
-    <Card>
-      <H>{t("stock")}</H>
-      {tanks.map((k) => {
-        const litres = stock.data?.find((x) => x.tankId === k.id)?.litres ?? 0;
-        const product = catalog.products.find((p) => p.id === k.productId);
-        const share = Math.max(0, Math.min(100, (litres / k.capacityLitres) * 100));
-        return (
-          <View key={k.id} testID={`tank-${k.code}`} style={{ gap: 4 }}>
-            <Row>
-              <T>
-                {t("tank")} {k.code} · {product?.code}
-              </T>
-              <Num>{Math.round(share)}%</Num>
-            </Row>
-            <View style={{ height: 8, backgroundColor: C.bd, borderRadius: 4 }}>
-              <View
-                style={{ width: `${share}%`, height: 8, backgroundColor: C.navy, borderRadius: 4 }}
-              />
+    <Section title={t("stock")}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {tanks.map((k) => {
+          const litres = stock.data?.find((x) => x.tankId === k.id)?.litres ?? 0;
+          const product = catalog.products.find((p) => p.id === k.productId);
+          const share = Math.max(0, Math.min(100, (litres / k.capacityLitres) * 100));
+          const low = share < 25;
+          return (
+            <View key={k.id} testID={`tank-${k.code}`} style={{ width: "48.5%", flexGrow: 1 }}>
+              <Card tone={low ? "low" : undefined}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Plate>{k.code}</Plate>
+                  <Txt weight={700} kind="latin">
+                    {product?.code}
+                  </Txt>
+                </View>
+                {low && <Pill tone="warn" label={t("lowStock")} />}
+                <View style={{ alignItems: "center" }}>
+                  <TankGauge share={share} />
+                  <Txt
+                    weight={600}
+                    kind="latin"
+                    style={{ position: "absolute", bottom: 0, color: C.indigo, fontSize: 15 }}
+                  >
+                    {Math.round(share)}%
+                  </Txt>
+                </View>
+                <View style={{ alignItems: "center" }}>
+                  <Txt weight={700} kind="latin" style={{ fontSize: 20 }}>
+                    {fmtLitres(litres)}
+                  </Txt>
+                  <Txt kind="latin" style={{ fontSize: 13, color: C.mut }}>
+                    / {fmtLitres(k.capacityLitres)} {t("litres")}
+                  </Txt>
+                  <Txt style={{ fontSize: 13, color: C.mut }}>
+                    {t("room")}: {fmtLitres(Math.max(0, k.capacityLitres - litres))}
+                  </Txt>
+                </View>
+              </Card>
             </View>
-            <T muted>
-              {fmtLitres(litres)} / {fmtLitres(k.capacityLitres)} {t("litres")}
-            </T>
-          </View>
-        );
-      })}
-    </Card>
+          );
+        })}
+      </View>
+    </Section>
   );
 }
 
@@ -114,13 +128,16 @@ function Receipts({ stationId, catalog }: { stationId: string; catalog: Catalog 
     (r) => r.deliveryStationId === stationId && COMING.has(r.status),
   );
   return (
-    <Card>
-      <H>{t("incoming")}</H>
-      {coming.length === 0 && <T muted>{t("nothingIncoming")}</T>}
+    <Section title={t("incoming")}>
+      {coming.length === 0 && (
+        <Card>
+          <T muted>{t("nothingIncoming")}</T>
+        </Card>
+      )}
       {coming.map((r) => (
         <Incoming key={r.id} request={r} catalog={catalog} />
       ))}
-    </Card>
+    </Section>
   );
 }
 
@@ -129,25 +146,31 @@ function Incoming({ request: r, catalog }: { request: RequestRow; catalog: Catal
   const [open, setOpen] = useState(false);
   const product = catalog.products.find((p) => p.id === r.productId);
   return (
-    <View
-      style={{ gap: 6, borderTopWidth: 1, borderColor: C.bd, paddingTop: 8 }}
-      testID={`req-${r.no}`}
-    >
-      <Row>
-        <T>
-          #{r.no} · {product?.code} · {fmtLitres(r.booking?.bookedLitres ?? r.requestedLitres)}{" "}
-          {t("litres")}
-        </T>
-        <StatusPill status={r.waiting ? "waiting" : r.status} />
-      </Row>
-      {r.job?.plate && <T muted>{`${t("plate")}: ${r.job.plate}`}</T>}
-      {r.status === "delivered" &&
-        fuelRequest.ALLOWED_FROM.ConfirmReceipt.includes(r.status) &&
-        (open ? (
-          <ConfirmReceipt request={r} catalog={catalog} onDone={() => setOpen(false)} />
-        ) : (
-          <Button label={t("ConfirmReceipt")} onPress={() => setOpen(true)} />
-        ))}
+    <View testID={`req-${r.no}`}>
+      <Card>
+        <Row>
+          <Txt kind="latin" style={{ fontSize: 13, color: C.mut }}>
+            #{r.no}
+          </Txt>
+          <StatusPill status={r.waiting ? "waiting" : r.status} />
+        </Row>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Plate>{product?.code}</Plate>
+          <Txt weight={600} kind="latin" style={{ fontSize: 20 }}>
+            {fmtLitres(r.booking?.bookedLitres ?? r.requestedLitres)}
+          </Txt>
+          <T muted>{t("litres")}</T>
+        </View>
+        <RouteStrip status={r.status} />
+        {r.job?.plate && <Figures items={[{ label: t("plate"), value: r.job.plate }]} />}
+        {r.status === "delivered" &&
+          fuelRequest.ALLOWED_FROM.ConfirmReceipt.includes(r.status) &&
+          (open ? (
+            <ConfirmReceipt request={r} catalog={catalog} onDone={() => setOpen(false)} />
+          ) : (
+            <Button label={t("ConfirmReceipt")} onPress={() => setOpen(true)} />
+          ))}
+      </Card>
     </View>
   );
 }
@@ -191,7 +214,10 @@ function ConfirmReceipt({
   return (
     <View style={{ gap: 8 }}>
       {tanks.map((k) => (
-        <View key={k.id} style={{ gap: 6 }}>
+        <View key={k.id} style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Plate>{k.code}</Plate>
+          </View>
           <Field
             label={`${t("tank")} ${k.code} · ${t("dipBefore")}`}
             keyboardType="number-pad"
@@ -206,18 +232,17 @@ function ConfirmReceipt({
           />
         </View>
       ))}
-      <Row>
-        <T muted>{t("deliveredLitres")}</T>
-        <Num>{fmtLitres(delivered)}</Num>
-      </Row>
-      <Row>
-        <T muted>{t("receivedLitres")}</T>
-        <Num>{fmtLitres(received)}</Num>
-      </Row>
-      <Row>
-        <T muted>{t("deliveryVariance")}</T>
-        <Num>{received - delivered}</Num>
-      </Row>
+      <Figures
+        items={[
+          { label: t("deliveredLitres"), value: fmtLitres(delivered) },
+          { label: t("receivedLitres"), value: fmtLitres(received) },
+          {
+            label: t("deliveryVariance"),
+            value: received - delivered,
+            bad: filled.length > 0 && received - delivered < 0,
+          },
+        ]}
+      />
       <Button
         label={t("ConfirmReceipt")}
         disabled={command.pending || filled.length === 0}
@@ -286,76 +311,78 @@ function RaiseRequest({ stationId, catalog }: { stationId: string; catalog: Cata
   });
 
   return (
-    <Card>
-      <H>{t("newRequest")}</H>
-      {products.map((p) => (
-        <View key={p.id} style={{ gap: 6 }}>
-          <T>
-            {p.code} · {name(p)}
-          </T>
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Field
-                label={`${t("loads")} ${p.code}`}
-                keyboardType="number-pad"
-                value={line(p.id).loads}
-                onChangeText={(v) => set(p.id, "loads", v)}
-              />
+    <Section title={t("newRequest")}>
+      <Card>
+        {products.map((p) => (
+          <View key={p.id} style={{ gap: 8, paddingBottom: 6 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Plate>{p.code}</Plate>
+              <T bold>{name(p)}</T>
             </View>
-            <View style={{ flex: 1 }}>
-              <Field
-                label={t("litresPerLoad")}
-                keyboardType="number-pad"
-                value={line(p.id).litres}
-                onChangeText={(v) => set(p.id, "litres", v)}
-              />
-            </View>
-          </Row>
-          <Field
-            label={`${t("currentBalance")} ${p.code}`}
-            keyboardType="number-pad"
-            value={line(p.id).balance}
-            onChangeText={(v) => set(p.id, "balance", v)}
-          />
-        </View>
-      ))}
-      <Field label={t("notes")} value={notes} onChangeText={setNotes} />
-      {crowded.length > 0 && (
-        <Note tone="info">
-          {crowded.map((p) => p.code).join("، ")}: {t("loadsTogetherWarning")}
-        </Note>
-      )}
-      <Button
-        label={t("raise")}
-        disabled={command.pending || chosen.length === 0}
-        onPress={async () => {
-          const outcome = await command.send("RaiseRequests", {
-            stationId,
-            neededBy: null,
-            notes: notes.trim() || null,
-            lines: chosen.map((p) => {
-              const l = line(p.id);
-              return {
-                productId: p.id,
-                litresPerLoad: Number(l.litres),
-                currentBalance: Number(l.balance),
-                requestIds: Array.from({ length: Number(l.loads) }, () =>
-                  globalThis.crypto.randomUUID(),
-                ),
-              };
-            }),
-          });
-          if (outcome.status !== "refused") {
-            setLines({});
-            setNotes("");
-            setSent(true);
-          }
-        }}
-      />
-      {sent && !command.refusal && !command.queued && <Note tone="ok">{t("done")}</Note>}
-      <QueuedNote queued={command.queued} />
-      <RefusalNote refusal={command.refusal} />
-    </Card>
+            <Row>
+              <View style={{ flex: 1 }}>
+                <Field
+                  label={`${t("loads")} ${p.code}`}
+                  keyboardType="number-pad"
+                  value={line(p.id).loads}
+                  onChangeText={(v) => set(p.id, "loads", v)}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field
+                  label={t("litresPerLoad")}
+                  keyboardType="number-pad"
+                  value={line(p.id).litres}
+                  onChangeText={(v) => set(p.id, "litres", v)}
+                />
+              </View>
+            </Row>
+            <Field
+              label={`${t("currentBalance")} ${p.code}`}
+              keyboardType="number-pad"
+              value={line(p.id).balance}
+              onChangeText={(v) => set(p.id, "balance", v)}
+            />
+          </View>
+        ))}
+        <Field label={t("notes")} value={notes} onChangeText={setNotes} />
+        {crowded.length > 0 && (
+          <Note tone="info">
+            {crowded.map((p) => p.code).join("، ")}: {t("loadsTogetherWarning")}
+          </Note>
+        )}
+        <Button
+          label={t("raise")}
+          disabled={command.pending || chosen.length === 0}
+          onPress={async () => {
+            const outcome = await command.send("RaiseRequests", {
+              stationId,
+              neededBy: null,
+              notes: notes.trim() || null,
+              lines: chosen.map((p) => {
+                const l = line(p.id);
+                return {
+                  productId: p.id,
+                  litresPerLoad: Number(l.litres),
+                  currentBalance: Number(l.balance),
+                  requestIds: Array.from({ length: Number(l.loads) }, () =>
+                    globalThis.crypto.randomUUID(),
+                  ),
+                };
+              }),
+            });
+            if (outcome.status !== "refused") {
+              setLines({});
+              setNotes("");
+              setSent(true);
+            }
+          }}
+        />
+        {sent && !command.refusal && !command.queued && <Note tone="ok">{t("done")}</Note>}
+        <QueuedNote queued={command.queued} />
+        <RefusalNote refusal={command.refusal} />
+      </Card>
+    </Section>
   );
 }
 
@@ -369,6 +396,11 @@ function ShiftTab({ stationId, catalog }: { stationId: string; catalog: Catalog 
     enabled: stationId !== "",
   });
   if (live.isLoading) return <Loading />;
-  if (!live.data) return <Note tone="info">{t("needsGoLiveOnWeb")}</Note>;
+  if (!live.data)
+    return (
+      <View style={{ padding: 12 }}>
+        <Note tone="info">{t("needsGoLiveOnWeb")}</Note>
+      </View>
+    );
   return <ShiftClose stationId={stationId} catalog={catalog} />;
 }

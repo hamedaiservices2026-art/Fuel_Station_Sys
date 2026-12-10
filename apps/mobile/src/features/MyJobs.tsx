@@ -8,21 +8,23 @@ import { Choice } from "../ui/Choice";
 import { PhotoPicker } from "../ui/PhotoPicker";
 import { QrScanner } from "../ui/QrScanner";
 import { TopBar } from "../ui/top-bar";
+import { Plate, RouteStrip } from "../ui/brand";
 import {
   Button,
   Card,
   Field,
-  H,
+  Figures,
   Loading,
   Note,
-  Num,
   QueuedNote,
   RefusalNote,
   Row,
   Screen,
   StatusPill,
   T,
+  Txt,
 } from "../ui/kit";
+import { C } from "../ui/theme";
 
 /**
  * A signed-in driver's open jobs. Row-level security already limits the requests to the jobs
@@ -34,8 +36,7 @@ export function MyJobs({ me }: { me: Profile }) {
   const catalog = useCatalog();
   const open = (requests.data ?? []).filter((r) => OPEN_FOR_DRIVER.has(r.status));
   return (
-    <Screen header={<TopBar me={me} />}>
-      <H>{t("tabMyJobs")}</H>
+    <Screen header={<TopBar me={me} title={t("tabMyJobs")} />}>
       {!requests.data || !catalog.data ? (
         <Loading />
       ) : open.length === 0 ? (
@@ -72,31 +73,36 @@ export function JobSteps({ job: j }: { job: JobView }) {
   };
 
   return (
-    <View style={{ gap: 10 }} testID={`job-${j.no}`}>
+    <View style={{ gap: 12 }} testID={`job-${j.no}`}>
       <Card>
         <Row>
-          <T muted>#{j.no}</T>
+          <Txt kind="latin" style={{ fontSize: 13, color: C.mut }}>
+            #{j.no}
+          </Txt>
           <StatusPill status={j.status} />
         </Row>
-        <H>
-          {j.productCode} · {fmtLitres(j.bookedLitres ?? j.requestedLitres)} {t("litres")}
-        </H>
-        <T muted>{t("deliveryStation")}</T>
-        <T>{j.station ? `${j.station.code} · ${name(j.station)}` : j.customerName}</T>
-        <Row>
-          <T muted>{t("bookingNo")}</T>
-          <Num>{j.bookingNo}</Num>
-        </Row>
-        <Row>
-          <T muted>{t("plate")}</T>
-          <Num>{j.plate}</Num>
-        </Row>
-        {j.loadedLitres !== null && (
-          <Row>
-            <T muted>{t("loadedLitres")}</T>
-            <Num>{fmtLitres(j.loadedLitres)}</Num>
-          </Row>
-        )}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Plate>{j.productCode}</Plate>
+          <Txt weight={600} kind="latin" style={{ fontSize: 22, color: C.ink }}>
+            {fmtLitres(j.bookedLitres ?? j.requestedLitres)}
+          </Txt>
+          <T muted>{t("litres")}</T>
+        </View>
+        <RouteStrip status={j.status} />
+        <Figures
+          items={[
+            {
+              label: t("deliveryStation"),
+              value: j.station ? `${j.station.code} · ${name(j.station)}` : j.customerName,
+              latin: false,
+            },
+            { label: t("bookingNo"), value: j.bookingNo },
+            { label: t("plate"), value: j.plate },
+            ...(j.loadedLitres !== null
+              ? [{ label: t("loadedLitres"), value: fmtLitres(j.loadedLitres) }]
+              : []),
+          ]}
+        />
       </Card>
 
       {!notDelivered && j.status === "accepted" && (
@@ -173,7 +179,7 @@ export function JobSteps({ job: j }: { job: JobView }) {
         </Card>
       ) : (
         <Button
-          tone="ghost"
+          tone="danger"
           label={t("RecordNotDelivered")}
           onPress={() => setNotDelivered(true)}
         />

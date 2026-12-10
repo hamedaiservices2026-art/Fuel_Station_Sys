@@ -19,7 +19,7 @@ function startLang(): Lang {
 
 /** Lay the screens out right to left or not. React Native reads this only at start. */
 function directionMatches(lang: Lang): boolean {
-  return I18nManager.isRTL === isRtl(lang);
+  return Boolean(I18nManager.isRTL) === isRtl(lang);
 }
 
 async function restartIn(lang: Lang) {

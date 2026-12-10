@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -7,41 +7,108 @@ import {
   Text,
   TextInput,
   View,
+  type StyleProp,
   type TextInputProps,
+  type TextStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { Outcome } from "@okten/gateway";
 import { LANGS, useLang, useT } from "../lib/i18n";
+import { SignBand } from "./brand";
+import { C, faceOf, LIFT, R, type Weight } from "./theme";
 
-/** The web app's colours, so both apps look like one product. */
-export const C = {
-  navy: "#0d2240",
-  acc: "#f26b1d",
-  bg: "#f2f4f8",
-  card: "#ffffff",
-  tx: "#0f1b2d",
-  mut: "#667085",
-  bd: "#e4e8ee",
-  ok: "#12a150",
-  bad: "#d92d20",
-  warn: "#c27803",
-  info: "#2563eb",
-};
+export { C } from "./theme";
 
-export function Screen({ children, header }: { children: ReactNode; header?: ReactNode }) {
+/** Text in the person's language's face; `latin` keeps figures in Lexend Deca. */
+export function Txt({
+  children,
+  weight = 400,
+  kind = "body",
+  style,
+  numberOfLines,
+}: {
+  children: ReactNode;
+  weight?: Weight;
+  kind?: "body" | "head" | "latin";
+  style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
+}) {
+  const { lang } = useLang();
   return (
-    <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
+    <Text
+      numberOfLines={numberOfLines}
+      style={[s.tx, style, { fontFamily: faceOf(lang, weight, kind) }]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * A screen: the shell's header, the scrolling body on the ground colour, and an optional footer
+ * (the bottom tabs). With `scroll={false}` the child lays out its own body, for a sticky bar.
+ */
+export function Screen({
+  children,
+  header,
+  footer,
+  scroll = true,
+}: {
+  children: ReactNode;
+  header?: ReactNode;
+  footer?: ReactNode;
+  scroll?: boolean;
+}) {
+  return (
+    <SafeAreaView style={s.screen} edges={["left", "right"]}>
       {header}
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
+      {scroll ? <Body>{children}</Body> : <View style={{ flex: 1 }}>{children}</View>}
+      {footer}
     </SafeAreaView>
   );
 }
 
-export function Card({ children, testID }: { children: ReactNode; testID?: string }) {
+export function Body({ children }: { children: ReactNode }) {
   return (
-    <View style={s.card} testID={testID}>
+    <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
+/** A white plate on the ground, with the web's lift. */
+export function Card({
+  children,
+  testID,
+  tone,
+}: {
+  children: ReactNode;
+  testID?: string;
+  tone?: "done" | "low" | undefined;
+}) {
+  return (
+    <View
+      style={[s.card, tone === "done" && s.cardDone, tone === "low" && { borderColor: C.warnLine }]}
+      testID={testID}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** An indigo sign band and the plates under it. */
+export function Section({
+  title,
+  right,
+  children,
+}: {
+  title: string;
+  right?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <View style={{ gap: 10 }}>
+      <SignBand title={title} right={right} />
       {children}
     </View>
   );
@@ -51,30 +118,114 @@ export function Row({ children }: { children: ReactNode }) {
   return <View style={s.row}>{children}</View>;
 }
 
+/** A card's heading: indigo, in the heading face. */
 export function H({ children }: { children: ReactNode }) {
-  return <Text style={s.h}>{children}</Text>;
+  return (
+    <Txt weight={700} kind="head" style={s.h}>
+      {children}
+    </Txt>
+  );
 }
 
-export function T({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <Text style={muted ? s.mut : s.tx}>{children}</Text>;
+export function T({
+  children,
+  muted,
+  bold,
+}: {
+  children: ReactNode;
+  muted?: boolean;
+  bold?: boolean;
+}) {
+  return (
+    <Txt weight={bold ? 700 : 400} style={muted ? s.mut : undefined}>
+      {children}
+    </Txt>
+  );
 }
 
-/** Numbers stay Western digits and left to right in every language. */
-export function Num({ children }: { children: ReactNode }) {
-  return <Text style={[s.tx, s.num]}>{children}</Text>;
+/** Numbers stay Western digits, left to right and tabular in every language. */
+export function Num({
+  children,
+  big,
+  bad,
+}: {
+  children: ReactNode;
+  big?: boolean;
+  bad?: boolean | undefined;
+}) {
+  return (
+    <Txt
+      weight={600}
+      kind="latin"
+      style={[
+        s.num,
+        big && { fontSize: 16 },
+        bad && { color: C.bad, fontFamily: faceOf("en", 700) },
+      ]}
+    >
+      {children}
+    </Txt>
+  );
 }
 
+/** Key figures in a well: label over value, two to a row (the web's .kv). */
+export function Figures({
+  items,
+}: {
+  items: { label: string; value: ReactNode; bad?: boolean | undefined; latin?: boolean }[];
+}) {
+  return (
+    <View style={s.kv}>
+      {items.map((f) => (
+        <View key={f.label} style={s.kvItem}>
+          <Txt style={s.kvLabel}>{f.label}</Txt>
+          {f.latin === false ? (
+            <Txt weight={700} style={{ fontSize: 16 }}>
+              {f.value}
+            </Txt>
+          ) : (
+            <Num big bad={f.bad}>
+              {f.value}
+            </Num>
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+type Tone = "primary" | "go" | "ghost" | "danger" | "bad";
+
+const BUTTON: Record<Tone, { bg: string; fg: string; ring?: string }> = {
+  primary: { bg: C.indigo, fg: "#fff" },
+  go: { bg: C.teal, fg: C.indigo },
+  ghost: { bg: C.card, fg: C.indigo, ring: C.line2 },
+  danger: { bg: C.card, fg: C.bad, ring: C.badRing },
+  bad: { bg: C.bad, fg: "#fff" },
+};
+
+/**
+ * The web's buttons: indigo primary, teal go (the step that moves the work on), white ghost and
+ * red-ringed danger. 52px tall on the phone, the driver's size.
+ */
 export function Button({
   label,
   onPress,
-  tone = "acc",
+  tone = "go",
   disabled,
+  icon,
+  small,
+  flex,
 }: {
   label: string;
   onPress: () => void;
-  tone?: "acc" | "ghost" | "bad";
+  tone?: Tone;
   disabled?: boolean;
+  icon?: ReactNode;
+  small?: boolean;
+  flex?: boolean;
 }) {
+  const look = BUTTON[tone];
   return (
     <Pressable
       accessibilityRole="button"
@@ -83,45 +234,96 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         s.btn,
-        tone === "acc" ? s.btnAcc : tone === "bad" ? s.btnBad : s.btnGhost,
-        (pressed || disabled) && { opacity: 0.6 },
+        small && s.btnSm,
+        flex && { flex: 1 },
+        { backgroundColor: look.bg },
+        look.ring && { borderWidth: 1.5, borderColor: look.ring },
+        disabled && { backgroundColor: C.disabledBg, borderWidth: 0 },
+        pressed && !disabled && { opacity: 0.85, transform: [{ translateY: 1 }] },
       ]}
     >
-      <Text style={tone === "ghost" ? s.btnGhostText : s.btnText}>{label}</Text>
+      {icon}
+      <Txt
+        weight={600}
+        style={[
+          s.btnText,
+          small && { fontSize: 14 },
+          { color: disabled ? C.disabledInk : look.fg },
+        ]}
+      >
+        {label}
+      </Txt>
     </Pressable>
   );
 }
 
+/** A labelled input, 52px with 19px figures when it takes a number. */
 export function Field({ label, ...input }: { label: string } & TextInputProps) {
+  const { lang } = useLang();
+  const [focus, setFocus] = useState(false);
+  const numeric = input.keyboardType === "number-pad" || input.keyboardType === "decimal-pad";
   return (
     <View style={s.field}>
-      <Text style={s.mut}>{label}</Text>
-      <TextInput accessibilityLabel={label} style={s.input} {...input} />
+      <Txt weight={600} style={s.label}>
+        {label}
+      </Txt>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={C.disabledInk}
+        selectionColor={C.tealInk}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
+        style={[
+          s.input,
+          numeric && s.inputNum,
+          { fontFamily: numeric ? faceOf("en", 600, "latin") : faceOf(lang, 400) },
+          focus && { borderColor: C.tealInk },
+        ]}
+        {...input}
+      />
     </View>
   );
 }
 
-export function Note({ tone, children }: { tone: "info" | "bad" | "ok"; children: ReactNode }) {
-  const color = tone === "bad" ? C.bad : tone === "ok" ? C.ok : C.info;
+const NOTE = {
+  info: { bg: C.infoSoft, line: C.infoLine, ink: C.indigo },
+  bad: { bg: C.badSoft, line: C.badLine, ink: C.badInk },
+  ok: { bg: C.tealSoft, line: C.okLine, ink: C.okInk },
+  warn: { bg: C.warnSoft, line: C.warnLine, ink: C.warnInk },
+};
+
+export function Note({ tone, children }: { tone: keyof typeof NOTE; children: ReactNode }) {
+  const look = NOTE[tone];
   return (
     <View
       accessibilityRole={tone === "bad" ? "alert" : "text"}
-      style={[s.note, { borderColor: color }]}
+      style={[s.note, { backgroundColor: look.bg, borderColor: look.line }]}
     >
-      <Text style={[s.tx, { color }]}>{children}</Text>
+      <Txt style={{ color: look.ink, fontSize: 14 }}>{children}</Txt>
     </View>
   );
 }
 
-export function Pill({ tone, label }: { tone: keyof typeof C; label: string }) {
+const PILL = {
+  info: { bg: C.infoSoft, ink: C.indigo2 },
+  ok: { bg: C.tealSoft, ink: C.tealInk },
+  bad: { bg: C.badSoft, ink: C.bad },
+  warn: { bg: C.warnSoft, ink: C.warn },
+  plain: { bg: C.infoSoft, ink: C.indigo },
+};
+
+export function Pill({ tone, label }: { tone: keyof typeof PILL; label: string }) {
+  const look = PILL[tone];
   return (
-    <View style={[s.pill, { backgroundColor: C[tone] }]}>
-      <Text style={s.pillText}>{label}</Text>
+    <View style={[s.pill, { backgroundColor: look.bg }]}>
+      <Txt weight={600} style={[s.pillText, { color: look.ink }]}>
+        {label}
+      </Txt>
     </View>
   );
 }
 
-const STATUS_TONE: Record<string, keyof typeof C> = {
+const STATUS_TONE: Record<string, keyof typeof PILL> = {
   new: "info",
   taken: "info",
   approved: "info",
@@ -129,20 +331,21 @@ const STATUS_TONE: Record<string, keyof typeof C> = {
   accepted: "warn",
   in_transit: "warn",
   delivered: "warn",
+  waiting: "warn",
   completed: "ok",
   variance: "bad",
   rejected: "bad",
   not_delivered: "bad",
-  cancelled: "mut",
+  cancelled: "plain",
 };
 
 export function StatusPill({ status }: { status: string }) {
   const t = useT();
-  return <Pill tone={STATUS_TONE[status] ?? "mut"} label={t(status)} />;
+  return <Pill tone={STATUS_TONE[status] ?? "plain"} label={t(status)} />;
 }
 
 export function Loading() {
-  return <ActivityIndicator color={C.navy} style={{ margin: 24 }} />;
+  return <ActivityIndicator color={C.indigo} style={{ margin: 24 }} />;
 }
 
 /** A refused command, in the person's language where the code is known. */
@@ -171,71 +374,117 @@ export function QueuedNote({ queued }: { queued: boolean }) {
   return queued ? <Note tone="info">{t("savedOnPhone")}</Note> : null;
 }
 
-/** The three languages, each named in itself. */
-export function LangSwitch() {
+/** The three languages, each named in itself; `onIndigo` for the account panel. */
+export function LangSwitch({ onIndigo }: { onIndigo?: boolean }) {
   const { lang, setLang } = useLang();
   return (
     <View style={s.langs}>
-      {LANGS.map((l) => (
-        <Pressable
-          key={l.lang}
-          accessibilityRole="button"
-          accessibilityState={{ selected: l.lang === lang }}
-          onPress={() => setLang(l.lang)}
-          style={[s.lang, l.lang === lang && s.langOn]}
-        >
-          <Text style={l.lang === lang ? s.btnText : s.tx}>{l.label}</Text>
-        </Pressable>
-      ))}
+      {LANGS.map((l) => {
+        const on = l.lang === lang;
+        return (
+          <Pressable
+            key={l.lang}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => setLang(l.lang)}
+            style={[
+              s.lang,
+              onIndigo && { backgroundColor: "transparent", borderColor: C.indigo3 },
+              on && {
+                backgroundColor: onIndigo ? C.teal : C.indigo,
+                borderColor: onIndigo ? C.teal : C.indigo,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                fontFamily: faceOf(l.lang, 600),
+                fontSize: 14,
+                color: on ? (onIndigo ? C.indigo : "#fff") : onIndigo ? "#fff" : C.indigo,
+              }}
+            >
+              {l.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  body: { padding: 14, gap: 12, paddingBottom: 40 },
+  body: { padding: 12, gap: 14, paddingBottom: 32 },
   card: {
     backgroundColor: C.card,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: R.phone,
+    padding: 15,
     gap: 10,
     borderWidth: 1,
-    borderColor: C.bd,
+    borderColor: C.line,
+    boxShadow: LIFT,
   },
+  cardDone: { borderColor: C.okLine, backgroundColor: "#fbfefd" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  h: { fontSize: 18, fontWeight: "700", color: C.navy, textAlign: "left" },
-  tx: { fontSize: 15, color: C.tx, textAlign: "left" },
-  mut: { fontSize: 13, color: C.mut, textAlign: "left" },
-  num: { writingDirection: "ltr", fontVariant: ["tabular-nums"] },
-  btn: { borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, alignItems: "center" },
-  btnAcc: { backgroundColor: C.acc },
-  btnBad: { backgroundColor: C.bad },
-  btnGhost: { backgroundColor: C.card, borderWidth: 1, borderColor: C.bd },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  btnGhostText: { color: C.navy, fontWeight: "600", fontSize: 15 },
-  field: { gap: 4 },
-  input: {
+  h: { fontSize: 16.5, color: C.indigo },
+  tx: { fontSize: 16, color: C.ink, textAlign: "left" },
+  mut: { color: C.mut, fontSize: 14 },
+  num: { writingDirection: "ltr", fontVariant: ["tabular-nums"], color: C.ink },
+  kv: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: 10,
+    backgroundColor: C.well,
     borderWidth: 1,
-    borderColor: C.bd,
-    borderRadius: 10,
-    paddingHorizontal: 12,
+    borderColor: C.line,
+    borderRadius: R.sm,
+    padding: 12,
+  },
+  kvItem: { width: "50%", paddingEnd: 8, gap: 2 },
+  kvLabel: { fontSize: 13, color: C.mut },
+  btn: {
+    minHeight: 52,
+    borderRadius: R.sm,
+    paddingHorizontal: 18,
     paddingVertical: 10,
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  btnSm: { minHeight: 40, paddingHorizontal: 13, paddingVertical: 6 },
+  btnText: { fontSize: 16, textAlign: "center" },
+  field: { gap: 5 },
+  label: { fontSize: 13, color: C.mut },
+  input: {
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderColor: C.line2,
+    borderRadius: R.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     fontSize: 16,
-    color: C.tx,
+    color: C.ink,
     backgroundColor: "#fff",
     textAlign: "left",
   },
-  note: { borderWidth: 1, borderRadius: 10, padding: 10, backgroundColor: "#fff" },
-  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: "flex-start" },
-  pillText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  langs: { flexDirection: "row", gap: 6 },
+  inputNum: { minHeight: 52, fontSize: 19, writingDirection: "ltr" },
+  note: { borderWidth: 1, borderRadius: R.sm, paddingHorizontal: 14, paddingVertical: 11 },
+  pill: {
+    borderRadius: R.plate,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    alignSelf: "flex-start",
+  },
+  pillText: { fontSize: 12.5 },
+  langs: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   lang: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: C.bd,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: R.sm,
+    borderWidth: 1.5,
+    borderColor: C.line2,
+    paddingHorizontal: 12,
+    minHeight: 38,
+    justifyContent: "center",
     backgroundColor: "#fff",
   },
-  langOn: { backgroundColor: C.navy, borderColor: C.navy },
 });

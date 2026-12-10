@@ -11,7 +11,7 @@
       "package": "com.okten.fuel",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0d2240"
+        "backgroundColor": "#2e2156"
       }
     },
     "ios": {
@@ -22,7 +22,12 @@
       "expo-router",
       "expo-sqlite",
       "expo-secure-store",
-      ["expo-localization", { "supportsRTL": true }],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true
+        }
+      ],
       [
         "expo-camera",
         {
@@ -34,6 +39,14 @@
         {
           "cameraPermission": "The camera takes photos of meter readings and delivery notes.",
           "photosPermission": "Pick a photo of a meter reading or a delivery note."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2e2156",
+          "image": "./assets/icon.png",
+          "imageWidth": 160
         }
       ]
     ]

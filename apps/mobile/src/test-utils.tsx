@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react-native";
 import { QueryClient } from "@tanstack/react-query";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDemoBackend } from "@okten/client/demo";
 import type { Backend } from "@okten/client";
 import { Home } from "./features/Home";
@@ -57,9 +58,16 @@ export async function renderApp(backend: Backend) {
     },
   });
   return render(
-    <Providers backend={backend} client={client} appVersion="test" lang="en">
-      <Home />
-    </Providers>,
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <Providers backend={backend} client={client} appVersion="test" lang="en">
+        <Home />
+      </Providers>
+    </SafeAreaProvider>,
   );
 }
 

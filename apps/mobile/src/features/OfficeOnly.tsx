@@ -10,10 +10,14 @@ export const WEB_APP_URL = "https://hamedaiservices2026-art.github.io/Fuel_Stati
 export function OfficeOnly({ me }: { me: Profile }) {
   const t = useT();
   return (
-    <Screen header={<TopBar me={me} />}>
+    <Screen header={<TopBar me={me} title={t(me.role)} />}>
       <Card>
         <Note tone="info">{t("useWebApp")}</Note>
-        <Button label={t("openWebApp")} onPress={() => void Linking.openURL(WEB_APP_URL)} />
+        <Button
+          tone="primary"
+          label={t("openWebApp")}
+          onPress={() => void Linking.openURL(WEB_APP_URL)}
+        />
       </Card>
     </Screen>
   );

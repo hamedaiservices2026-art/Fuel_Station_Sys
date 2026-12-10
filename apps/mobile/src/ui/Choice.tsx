@@ -1,7 +1,8 @@
-import { Pressable, Text, View } from "react-native";
-import { C, s } from "./kit";
+import { Pressable, View } from "react-native";
+import { s, Txt } from "./kit";
+import { C, R } from "./theme";
 
-/** Pick one of a few options, shown as buttons (a phone has no dropdown worth the name). */
+/** Pick one of a few options, shown as big rows with a radio (a phone has no dropdown worth the name). */
 export function Choice<V extends string>({
   options,
   value,
@@ -15,22 +16,52 @@ export function Choice<V extends string>({
 }) {
   return (
     <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      <Text style={s.mut}>{label}</Text>
-      {options.map((o) => (
-        <Pressable
-          key={o.value}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: o.value === value }}
-          onPress={() => onChange(o.value)}
-          style={[
-            s.lang,
-            { paddingVertical: 10 },
-            o.value === value && { borderColor: C.navy, borderWidth: 2 },
-          ]}
-        >
-          <Text style={s.tx}>{o.label}</Text>
-        </Pressable>
-      ))}
+      <Txt weight={600} style={s.label}>
+        {label}
+      </Txt>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(o.value)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              minHeight: 48,
+              paddingHorizontal: 12,
+              borderRadius: R.sm,
+              borderWidth: on ? 2 : 1.5,
+              borderColor: on ? C.tealInk : C.line2,
+              backgroundColor: on ? C.tealSoft : C.card,
+            }}
+          >
+            <View
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                borderWidth: 2,
+                borderColor: on ? C.tealInk : C.line2,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {on && (
+                <View
+                  style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.tealInk }}
+                />
+              )}
+            </View>
+            <Txt weight={on ? 600 : 400} style={{ flexShrink: 1 }}>
+              {o.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

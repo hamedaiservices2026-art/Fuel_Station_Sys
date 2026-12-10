@@ -5,26 +5,33 @@ import type { Catalog, OpenShift } from "@okten/client";
 import { useCommand, useOpenShift } from "../lib/app-context";
 import { fmtLitres, fmtSar, fmtTime, useName, useT } from "../lib/i18n";
 import { PhotoPicker } from "../ui/PhotoPicker";
+import { Plate } from "../ui/brand";
 import {
+  Body,
   Button,
-  C,
   Card,
   Field,
+  Figures,
   H,
   Loading,
   Note,
-  Num,
   Pill,
   RefusalNote,
-  Row,
-  T,
+  Section,
+  Txt,
 } from "../ui/kit";
+import { C } from "../ui/theme";
 
 /** The station's next shift to close: readings, dips and takings, previewed by the domain. */
 export function ShiftClose({ stationId, catalog }: { stationId: string; catalog: Catalog }) {
   const open = useOpenShift(stationId);
   if (open.isLoading) return <Loading />;
-  if (!open.data) return <Note tone="bad">{String(open.error ?? "")}</Note>;
+  if (!open.data)
+    return (
+      <Body>
+        <Note tone="bad">{String(open.error ?? "")}</Note>
+      </Body>
+    );
   return (
     <ShiftForm
       key={`${open.data.businessDate}-${open.data.shift}`}
@@ -102,170 +109,186 @@ function ShiftForm({
 
   return (
     <>
-      <Card>
-        <H>
-          {t("shift")} {t(open.shift)} · {t("businessDay")} {open.businessDate}
-        </H>
-        <T muted>
-          {fmtTime(context.start)} → {fmtTime(context.end)}
-        </T>
-        <Field label={t("attendants")} value={attendants} onChangeText={setAttendants} />
-      </Card>
+      <Body>
+        <Card>
+          <H>
+            {t("shift")} {t(open.shift)}
+          </H>
+          <Txt style={{ fontSize: 14, color: C.mut }}>
+            {t("businessDay")} {open.businessDate} · {fmtTime(context.start)} →{" "}
+            {fmtTime(context.end)}
+          </Txt>
+          <Field label={t("attendants")} value={attendants} onChangeText={setAttendants} />
+        </Card>
 
-      <Card>
-        <H>{t("nozzle")}</H>
-        {context.nozzles.map((n) => {
-          const nozzle = nozzleOf(n.id);
-          const reading = draft.readings.find((r) => r.nozzleId === n.id);
-          const figures = preview.nozzles.find((x) => x.nozzleId === n.id);
-          const label = `${nozzle?.pumpNo}/${nozzle?.nozzleNo}`;
-          return (
-            <View
-              key={n.id}
-              style={{ gap: 6, borderTopWidth: 1, borderColor: C.bd, paddingTop: 8 }}
-            >
-              <Row>
-                <T>
-                  {t("pump")} {label} · {productOf(n.tankId)?.code}
-                </T>
-                {figures?.unusual && <Pill tone="warn" label={t("unusual")} />}
-              </Row>
-              <Row>
-                <T muted>{t("previousReading")}</T>
-                <Num>{fmtLitres(n.previous)}</Num>
-              </Row>
-              <Field
-                label={`${t("currentReading")} ${label}`}
-                keyboardType="number-pad"
-                value={
-                  reading?.current === null || reading?.current === undefined
-                    ? ""
-                    : String(reading.current)
-                }
-                onChangeText={(v) => setReading(n.id, { current: whole(v) })}
-              />
-              <PhotoPicker
-                folder="meters"
-                label={t("photo")}
-                onPath={(photoPath) => setReading(n.id, { photoPath })}
-              />
-              <Row>
-                <T muted>{t("dispensed")}</T>
-                <Num>{figures?.dispensed ?? "–"}</Num>
-              </Row>
-            </View>
-          );
-        })}
-      </Card>
+        <Section title={t("nozzle")}>
+          {context.nozzles.map((n) => {
+            const nozzle = nozzleOf(n.id);
+            const reading = draft.readings.find((r) => r.nozzleId === n.id);
+            const figures = preview.nozzles.find((x) => x.nozzleId === n.id);
+            const label = `${nozzle?.pumpNo}/${nozzle?.nozzleNo}`;
+            const done = reading?.current != null && !!reading.photoPath;
+            return (
+              <Card key={n.id} tone={done ? "done" : undefined}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Plate label={`${t("pump")} ${label}`}>{label}</Plate>
+                  <Txt weight={700} kind="latin" style={{ fontSize: 16 }}>
+                    {productOf(n.tankId)?.code}
+                  </Txt>
+                  <View style={{ flex: 1 }} />
+                  {figures?.unusual && <Pill tone="warn" label={t("unusual")} />}
+                </View>
+                <Figures
+                  items={[
+                    { label: t("previousReading"), value: fmtLitres(n.previous) },
+                    { label: t("dispensed"), value: figures?.dispensed ?? "–" },
+                  ]}
+                />
+                <Field
+                  label={`${t("currentReading")} ${label}`}
+                  keyboardType="number-pad"
+                  value={
+                    reading?.current === null || reading?.current === undefined
+                      ? ""
+                      : String(reading.current)
+                  }
+                  onChangeText={(v) => setReading(n.id, { current: whole(v) })}
+                />
+                <PhotoPicker
+                  folder="meters"
+                  label={t("photo")}
+                  onPath={(photoPath) => setReading(n.id, { photoPath })}
+                />
+              </Card>
+            );
+          })}
+        </Section>
 
-      <Card>
-        <H>{t("tank")}</H>
-        {preview.tanks.map((k) => {
-          const dip = draft.dips.find((d) => d.tankId === k.tankId)?.dip;
-          return (
-            <View
-              key={k.tankId}
-              style={{ gap: 4, borderTopWidth: 1, borderColor: C.bd, paddingTop: 8 }}
-            >
-              <T>
-                {tankOf(k.tankId)?.code} · {productOf(k.tankId)?.code}
-              </T>
-              <Row>
-                <T muted>{t("book")}</T>
-                <Num>{fmtLitres(k.book)}</Num>
-              </Row>
-              <Field
-                label={`${t("dip")} ${tankOf(k.tankId)?.code}`}
-                keyboardType="number-pad"
-                value={dip === null || dip === undefined ? "" : String(dip)}
-                onChangeText={(v) => setDip(k.tankId, whole(v))}
-              />
-              <Row>
-                <T muted>{t("stockVariance")}</T>
-                <Num>{k.stockVariance ?? "–"}</Num>
-              </Row>
-            </View>
-          );
-        })}
-      </Card>
+        <Section title={t("tank")}>
+          {preview.tanks.map((k) => {
+            const dip = draft.dips.find((d) => d.tankId === k.tankId)?.dip;
+            return (
+              <Card key={k.tankId}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Plate>{tankOf(k.tankId)?.code}</Plate>
+                  <Txt weight={700} kind="latin" style={{ fontSize: 16 }}>
+                    {productOf(k.tankId)?.code}
+                  </Txt>
+                </View>
+                <Figures
+                  items={[
+                    { label: t("opening"), value: fmtLitres(k.opening) },
+                    { label: t("received"), value: fmtLitres(k.received) },
+                    { label: t("dispensed"), value: fmtLitres(k.dispensed) },
+                    { label: t("book"), value: fmtLitres(k.book) },
+                  ]}
+                />
+                <Field
+                  label={`${t("dip")} ${tankOf(k.tankId)?.code}`}
+                  keyboardType="number-pad"
+                  value={dip === null || dip === undefined ? "" : String(dip)}
+                  onChangeText={(v) => setDip(k.tankId, whole(v))}
+                />
+                <Figures
+                  items={[{ label: t("stockVariance"), value: k.stockVariance ?? "–", bad: k.red }]}
+                />
+              </Card>
+            );
+          })}
+        </Section>
 
-      <Card>
-        <H>{t("takings")}</H>
-        {catalog.paymentMethods.map((m) => {
-          const amount = draft.takings.find((x) => x.methodId === m.id)?.amountHalalas;
-          return (
-            <Field
-              key={m.id}
-              label={`${name(m)} (${t("sar")})`}
-              keyboardType="decimal-pad"
-              defaultValue={amount === undefined ? "" : String(amount / 100)}
-              onChangeText={(v) => setTaking(m.id, v)}
+        <Section title={t("takings")}>
+          <Card>
+            {catalog.paymentMethods.map((m) => {
+              const amount = draft.takings.find((x) => x.methodId === m.id)?.amountHalalas;
+              return (
+                <Field
+                  key={m.id}
+                  label={`${name(m)} (${t("sar")})`}
+                  keyboardType="decimal-pad"
+                  defaultValue={amount === undefined ? "" : String(amount / 100)}
+                  onChangeText={(v) => setTaking(m.id, v)}
+                />
+              );
+            })}
+            <Figures
+              items={[
+                { label: t("nozzleSales"), value: fmtSar(preview.money.nozzleSalesHalalas) },
+                { label: t("vat"), value: fmtSar(preview.money.vatHalalas) },
+                { label: t("takings"), value: fmtSar(preview.money.takingsHalalas) },
+                {
+                  label: t("cashGap"),
+                  value: fmtSar(preview.money.cashGapHalalas),
+                  bad: preview.money.cashGapHalalas < 0,
+                },
+              ]}
             />
-          );
-        })}
-        <Row>
-          <T muted>{t("nozzleSales")}</T>
-          <Num>{fmtSar(preview.money.nozzleSalesHalalas)}</Num>
-        </Row>
-        <Row>
-          <T muted>{t("vat")}</T>
-          <Num>{fmtSar(preview.money.vatHalalas)}</Num>
-        </Row>
-        <Row>
-          <T muted>{t("takings")}</T>
-          <Num>{fmtSar(preview.money.takingsHalalas)}</Num>
-        </Row>
-        <Row>
-          <T muted>{t("cashGap")}</T>
-          <Num>{fmtSar(preview.money.cashGapHalalas)}</Num>
-        </Row>
-      </Card>
+          </Card>
+        </Section>
 
-      {blockers.length > 0 && (
-        <Note tone="info">
-          {t("blockers")}: {[...new Set(blockers.map((b) => t(b.code)))].join("، ")}
-        </Note>
-      )}
-      {tooEarly && (
-        <Note tone="info">
-          {t("closesFrom")} {fmtTime(opensAt)}
-        </Note>
-      )}
-      {open.closedWaiting && !message && <Note tone="info">{t("shiftClosedWaiting")}</Note>}
-      {message && <Note tone="ok">{message}</Note>}
-      <RefusalNote refusal={command.refusal} />
-      <Button
-        tone="ghost"
-        label={t("saveDraft")}
-        disabled={command.pending}
-        onPress={async () => {
-          const outcome = await command.send("SaveShiftDraft", {
-            ...payload(),
-            draft: withNames(),
-          });
-          if (outcome.status !== "refused")
-            setMessage(t(outcome.status === "queued" ? "savedOnPhone" : "draftSaved"));
+        {blockers.length > 0 && (
+          <Note tone="warn">
+            {t("blockers")}: {[...new Set(blockers.map((b) => t(b.code)))].join("، ")}
+          </Note>
+        )}
+        {tooEarly && (
+          <Note tone="info">
+            {t("closesFrom")} {fmtTime(opensAt)}
+          </Note>
+        )}
+        {open.closedWaiting && !message && <Note tone="info">{t("shiftClosedWaiting")}</Note>}
+        {message && <Note tone="ok">{message}</Note>}
+        <RefusalNote refusal={command.refusal} />
+      </Body>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 8,
+          marginHorizontal: 12,
+          marginBottom: 8,
+          padding: 10,
+          backgroundColor: C.card,
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: 14,
+          boxShadow: "0 10px 30px -10px rgba(29, 24, 56, 0.35)",
         }}
-      />
-      <Button
-        label={t("closeShift")}
-        disabled={
-          command.pending ||
-          open.closedWaiting === true ||
-          tooEarly ||
-          blockers.length > 0 ||
-          withNames().attendantNames.length === 0
-        }
-        onPress={async () => {
-          const outcome = await command.send("CloseShift", {
-            ...payload(),
-            ...withNames(),
-            shiftId: context.shiftId,
-          });
-          if (outcome.status !== "refused")
-            setMessage(t(outcome.status === "queued" ? "shiftClosedWaiting" : "shiftClosed"));
-        }}
-      />
+      >
+        <Button
+          flex
+          tone="ghost"
+          label={t("saveDraft")}
+          disabled={command.pending}
+          onPress={async () => {
+            const outcome = await command.send("SaveShiftDraft", {
+              ...payload(),
+              draft: withNames(),
+            });
+            if (outcome.status !== "refused")
+              setMessage(t(outcome.status === "queued" ? "savedOnPhone" : "draftSaved"));
+          }}
+        />
+        <Button
+          flex
+          label={t("closeShift")}
+          disabled={
+            command.pending ||
+            open.closedWaiting === true ||
+            tooEarly ||
+            blockers.length > 0 ||
+            withNames().attendantNames.length === 0
+          }
+          onPress={async () => {
+            const outcome = await command.send("CloseShift", {
+              ...payload(),
+              ...withNames(),
+              shiftId: context.shiftId,
+            });
+            if (outcome.status !== "refused")
+              setMessage(t(outcome.status === "queued" ? "shiftClosedWaiting" : "shiftClosed"));
+          }}
+        />
+      </View>
     </>
   );
 }

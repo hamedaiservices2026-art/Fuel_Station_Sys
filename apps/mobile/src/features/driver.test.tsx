@@ -13,6 +13,17 @@ describe("the driver's phone", () => {
     expect(screen.queryByRole("button", { name: /^MS-EAST ·/ })).toBeNull();
   });
 
+  it("signs out from the account panel", async () => {
+    await renderApp(await demoWith([]));
+    await signInAs(/^DRV-A1 ·/);
+    await screen.findByText("My jobs");
+    await fireEvent.press(screen.getByRole("button", { name: "DRV-A1 · Driver" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(screen.queryByText("My jobs")).toBeNull());
+    expect(screen.getByRole("button", { name: "DRV-A1 · Driver" })).toBeTruthy();
+    expect(screen.getAllByText("Sign in").length).toBeGreaterThan(0);
+  });
+
   it("records loading on a job given to them", async () => {
     await renderApp(await demoWith(acceptedForSaleh));
     await signInAs(/^DRV-A1 ·/);
