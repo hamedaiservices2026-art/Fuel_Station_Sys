@@ -1,7 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { isLang, isRtl, LANGS, nameIn, translate, type Lang } from "@okten/i18n";
 
-export { fmtLitres, fmtSar, fmtTime, LANGS, type Lang, type StringKey } from "@okten/i18n";
+import { fmtTime as fmtTimeIn } from "@okten/i18n";
+
+export { fmtLitres, fmtSar, LANGS, type Lang, type StringKey } from "@okten/i18n";
+
+/** Dates in the page's language (set before each re-render, see LangProvider). */
+export const fmtTime = (at: Date) =>
+  fmtTimeIn(at, isLang(document.documentElement.lang) ? document.documentElement.lang : "en");
 
 const LangContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>({
   lang: "ar",
@@ -17,10 +23,17 @@ function remembered(): string | null {
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => {
+  const [lang, setLangState] = useState<Lang>(() => {
     const saved = remembered();
-    return isLang(saved) ? saved : "ar";
+    const first = isLang(saved) ? saved : "ar";
+    document.documentElement.lang = first;
+    return first;
   });
+  // The page's lang is set before the re-render, so dates formatted during it follow the choice.
+  const setLang = (next: Lang) => {
+    document.documentElement.lang = next;
+    setLangState(next);
+  };
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = isRtl(lang) ? "rtl" : "ltr";

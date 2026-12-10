@@ -34,8 +34,14 @@ export function nameIn(lang: Lang, row: { nameAr: string; nameEn: string } | und
 export const fmtLitres = (n: number) => n.toLocaleString("en-US");
 export const fmtSar = (halalas: number) =>
   (halalas / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const fmtTime = (at: Date) =>
-  at.toLocaleString("en-GB", {
+/** Dates in the reader's language, with Western digits and the Gregorian calendar. */
+const LOCALE: Record<Lang, string> = {
+  ar: "ar-SA-u-nu-latn-ca-gregory",
+  en: "en-GB",
+  ur: "ur-PK-u-nu-latn",
+};
+export const fmtTime = (at: Date, lang: Lang = "en") =>
+  at.toLocaleString(LOCALE[lang], {
     timeZone: "Asia/Riyadh",
     day: "2-digit",
     month: "short",

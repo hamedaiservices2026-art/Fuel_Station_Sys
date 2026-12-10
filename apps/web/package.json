@@ -11,6 +11,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource/lexend-deca": "^5.3.1",
+    "@fontsource/noto-kufi-arabic": "^5.3.1",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
     "@okten/client": "workspace:*",
     "@okten/contracts": "workspace:*",
     "@okten/domain": "workspace:*",

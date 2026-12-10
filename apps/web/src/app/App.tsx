@@ -26,6 +26,7 @@ import {
 import { OutboxBar } from "../offline/OutboxBar";
 import { LangSwitch, useT } from "./i18n";
 import { SignIn } from "./SignIn";
+import { GaugeMark, Icon, Wordmark } from "./brand";
 
 /** The hash path, so the built app works from any static folder: #/j/<token> is a Job link. */
 function useHashPath(): string {
@@ -41,12 +42,22 @@ function useHashPath(): string {
 export function App() {
   const path = useHashPath();
   const me = useMe();
-  const t = useT();
   const link = path.match(/^\/j\/([\w-]+)$/);
   if (link?.[1]) return <JobLinkPage token={link[1]} />;
-  if (me.isLoading) return <p className="mut">{t("loading")}</p>;
+  if (me.isLoading) return <Splash />;
   if (!me.data) return <SignIn />;
   return <Shell me={me.data} />;
+}
+
+/** While the session is read: the mark on indigo, as the installed app opens. */
+function Splash() {
+  const t = useT();
+  return (
+    <div className="splash" role="status">
+      <GaugeMark size={64} />
+      <span>{t("loading")}</span>
+    </div>
+  );
 }
 
 const TABS: Record<Profile["role"], string[]> = {
@@ -66,31 +77,50 @@ function Shell({ me }: { me: Profile }) {
   const tabs = TABS[me.role];
   useOutboxSync();
   const [tab, setTab] = useState(tabs[0] ?? "");
+  const [account, setAccount] = useState(false);
   const station = catalog.data?.stations.find((s) => s.id === me.stationId);
 
   return (
-    <div className="app">
-      <aside className="noprint">
-        <div className="logo">
-          <b>OKTEN</b>
-          <small>{t("appName")}</small>
-        </div>
-        <nav className="nav">
+    <div className={`app ${account ? "acct-open" : ""} ${tabs.length < 2 ? "solo" : ""}`}>
+      <aside className="rail noprint">
+        <Wordmark sub={t("railSub")} />
+        <nav className="nav" aria-label={t("menu")}>
           {tabs.map((key) => (
-            <button key={key} className={tab === key ? "on" : ""} onClick={() => setTab(key)}>
-              {t(key)}
+            <button
+              key={key}
+              className={tab === key ? "on" : ""}
+              aria-current={tab === key ? "page" : undefined}
+              onClick={() => {
+                setTab(key);
+                setAccount(false);
+              }}
+            >
+              <Icon name={TAB_ICON[key] ?? "gauge"} />
+              <span>{t(key)}</span>
             </button>
           ))}
         </nav>
-        <div className="ubox">
-          <div>
-            <b>{me.fullName}</b>
-            {t(me.role)}
-            {station && ` · ${station.code}`}
+        <div className="ubox" id="account">
+          <div className="who">
+            <span className="avatar" aria-hidden="true">
+              <Icon name="user" size={18} />
+            </span>
+            <div>
+              <b>{me.fullName}</b>
+              <span>
+                {t(me.role)}
+                {station && (
+                  <>
+                    {" · "}
+                    <span className="num">{station.code}</span>
+                  </>
+                )}
+              </span>
+            </div>
           </div>
           <LangSwitch />
           <button
-            className="btn acc sm"
+            className="btn out"
             onClick={async () => {
               // Default 58: unsent steps stay on the phone until the same person signs in again.
               const mine = (await outboxOf(backend).items()).filter((i) => i.owner === me.id);
@@ -100,18 +130,33 @@ function Shell({ me }: { me: Profile }) {
               client.setQueryData(["me"], null);
             }}
           >
+            <Icon name="out" size={18} />
             {t("signOut")}
           </button>
         </div>
       </aside>
-      <div>
-        <div className="top noprint">
-          <h2>{t(tab)}</h2>
-          <div className="row">
-            <OutboxBar />
+      <div className="stage">
+        <header className="top noprint">
+          <span className="top-mark">
+            <GaugeMark size={28} />
+          </span>
+          <h1>{t(tab)}</h1>
+          <div className="top-acts">
             {backend.mode === "demo" && <span className="pill warn">Demo</span>}
             <NotificationBell />
+            <button
+              className="iconbtn acct-btn"
+              aria-expanded={account}
+              aria-controls="account"
+              aria-label={me.fullName}
+              onClick={() => setAccount(!account)}
+            >
+              <Icon name="user" />
+            </button>
           </div>
+        </header>
+        <div className="strip noprint">
+          <OutboxBar />
         </div>
         <main>
           {tab === "tabSettings" ? (
@@ -149,6 +194,19 @@ function Shell({ me }: { me: Profile }) {
     </div>
   );
 }
+
+const TAB_ICON: Record<string, string> = {
+  tabStation: "station",
+  tabShift: "shift",
+  tabShifts: "archive",
+  tabReports: "chart",
+  tabRequests: "route",
+  tabDashboard: "gauge",
+  tabSettings: "settings",
+  tabJobs: "truck",
+  tabDrivers: "people",
+  tabMyJobs: "truck",
+};
 
 /** A station closes shifts once it is live; before that, its supervisor types the opening figures. */
 function ShiftTab({ stationId }: { stationId: string }) {
