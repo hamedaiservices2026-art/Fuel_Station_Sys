@@ -55,7 +55,7 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
   });
 
   return (
-    <div className="card">
+    <div className="card sect-m">
       <h3>{t("newRequest")}</h3>
       <form
         onSubmit={async (e) => {

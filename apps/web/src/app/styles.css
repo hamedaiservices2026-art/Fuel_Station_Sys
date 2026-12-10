@@ -356,6 +356,34 @@ main {
   gap: 8px;
   flex-wrap: wrap;
 }
+.sect {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.sect > h3,
+.sign {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 10px;
+  background: var(--indigo);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 3px var(--indigo),
+    inset 0 0 0 4.5px rgb(255 255 255 / 0.9);
+  margin-bottom: 12px;
+}
+html[dir="rtl"] .sect > h3 {
+  padding: 8px 16px 8px 10px;
+}
+.sect .tankc {
+  background: var(--card);
+  box-shadow: var(--lift);
+}
 .sub {
   font-family: var(--head);
   font-weight: 700;
@@ -435,6 +463,14 @@ main {
 }
 .btn.bad {
   background: var(--bad);
+}
+.btn.danger {
+  background: var(--card);
+  color: var(--bad);
+  box-shadow: inset 0 0 0 1.5px #e3a69c;
+}
+.btn.danger:hover {
+  background: var(--bad-soft);
 }
 .btn.gh {
   background: var(--card);
@@ -732,6 +768,7 @@ table.t {
   flex: 1 1 0;
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 6px;
   min-width: 0;
@@ -783,6 +820,10 @@ table.t {
   box-shadow:
     inset 0 0 0 2px var(--bad),
     inset 0 0 0 3.5px #fff;
+}
+.route span {
+  min-width: 0;
+  width: 100%;
 }
 .route span::after {
   content: attr(data-label);
@@ -875,6 +916,7 @@ table.t {
 .tank-fig {
   text-align: center;
   font-size: 13px;
+  white-space: nowrap;
 }
 .tank-fig .num {
   white-space: nowrap;
@@ -907,23 +949,35 @@ table.t {
   font-size: 16px;
 }
 .kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin-bottom: 16px;
+  padding: 12px 20px;
+  border-radius: var(--r);
+  background: var(--indigo);
+  box-shadow:
+    inset 0 0 0 3px var(--indigo),
+    inset 0 0 0 4.5px rgb(255 255 255 / 0.9);
 }
 .kpi {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
 }
 .kpi b {
+  order: -1;
   font-family: var(--latin);
   font-variant-numeric: tabular-nums;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 600;
-  color: var(--indigo);
+  color: var(--teal);
+}
+.kpi .mut {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
 }
 .gauge {
   height: 10px;
@@ -1034,7 +1088,9 @@ table.t {
   background: var(--indigo-3);
 }
 .lroute li.past::before {
-  background: var(--teal);
+  background: var(--teal)
+    repeating-linear-gradient(90deg, transparent 0 6px, rgb(46 33 86 / 0.7) 6px 11px) center / 100%
+    1.5px no-repeat;
 }
 .lroute li.past i {
   background: var(--teal);
@@ -1262,10 +1318,12 @@ select.lang {
   }
   .top h1 {
     color: #fff;
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1.25;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   .top .iconbtn {
     background: transparent;
@@ -1342,6 +1400,9 @@ select.lang {
     display: block;
     overflow-x: auto;
   }
+  table.t:not(.stack) td:first-child {
+    white-space: nowrap;
+  }
   .login {
     grid-template-columns: 1fr;
     align-content: start;
@@ -1377,6 +1438,35 @@ select.lang {
 
 /* Station tables become one plate per row on a phone: label beside every figure. */
 @media (max-width: 699px) {
+  .sect-m {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .sect-m > h3 {
+    padding: 6px 6px 6px 16px;
+    min-height: 44px;
+    border-radius: 10px;
+    background: var(--indigo);
+    color: #fff;
+    box-shadow:
+      inset 0 0 0 3px var(--indigo),
+      inset 0 0 0 4.5px rgb(255 255 255 / 0.9);
+  }
+  html[dir="rtl"] .sect-m > h3 {
+    padding: 6px 16px 6px 6px;
+  }
+  .sect-m .t.stack tr {
+    box-shadow: var(--lift);
+  }
+  .sect-m > form > .form,
+  .sect-m > .form {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 12px;
+  }
   .route li:not(.here) span::after {
     visibility: hidden;
   }

@@ -429,10 +429,17 @@ function remembered(): string | null {
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => {
+  const [lang, setLangState] = useState<Lang>(() => {
     const saved = remembered();
-    return isLang(saved) ? saved : "ar";
+    const first = isLang(saved) ? saved : "ar";
+    document.documentElement.lang = first;
+    return first;
   });
+  // The page's lang is set before the re-render, so dates formatted during it follow the choice.
+  const setLang = (next: Lang) => {
+    document.documentElement.lang = next;
+    setLangState(next);
+  };
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = LANGS.find((l) => l.lang === lang)?.rtl ? "rtl" : "ltr";
@@ -464,14 +471,23 @@ export function useT() {
 export const fmtLitres = (n: number) => n.toLocaleString("en-US");
 export const fmtSar = (halalas: number) =>
   (halalas / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Dates in the reader's language, with Western digits and the Gregorian calendar. */
+const LOCALE: Record<Lang, string> = {
+  ar: "ar-SA-u-nu-latn-ca-gregory",
+  en: "en-GB",
+  ur: "ur-PK-u-nu-latn",
+};
 export const fmtTime = (at: Date) =>
-  at.toLocaleString("en-GB", {
-    timeZone: "Asia/Riyadh",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  at.toLocaleString(
+    LOCALE[isLang(document.documentElement.lang) ? (document.documentElement.lang as Lang) : "en"],
+    {
+      timeZone: "Asia/Riyadh",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  );
 
 /** The name of a catalog row: Arabic in Arabic; English in English and Urdu (rows have no Urdu name). */
 export function useName() {

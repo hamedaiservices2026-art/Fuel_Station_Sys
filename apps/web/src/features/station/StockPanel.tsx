@@ -9,7 +9,7 @@ export function StockPanel({ stationId, catalog }: { stationId: string; catalog:
   const stock = useStock(stationId);
   const tanks = catalog.tanks.filter((k) => k.stationId === stationId);
   return (
-    <div className="card">
+    <div className="card sect">
       <h3>{t("stock")}</h3>
       <div className="tanks">
         {tanks.map((k) => {

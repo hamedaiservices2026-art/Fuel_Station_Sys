@@ -19,13 +19,13 @@ export function DriversPanel() {
   const drivers = useDrivers();
   const [adding, setAdding] = useState(false);
   return (
-    <div className="card" data-testid="drivers-panel">
-      <div className="row">
-        <h3>{t("tabDrivers")}</h3>
+    <div className="card sect-m" data-testid="drivers-panel">
+      <h3>
+        {t("tabDrivers")}
         <button className="btn sm acc" onClick={() => setAdding(!adding)}>
           {t("addDriver")}
         </button>
-      </div>
+      </h3>
       {adding && <NewDriverForm onDone={() => setAdding(false)} />}
       {drivers.isLoading ? (
         <p className="mut">{t("loading")}</p>
@@ -81,7 +81,7 @@ function DriverLine({ driver: d }: { driver: DriverRow }) {
                 {t("ResetDriverPassword")}
               </button>
               <button
-                className="btn sm bad"
+                className="btn sm danger"
                 disabled={pending}
                 onClick={() => void send("RetireDriver", { profileId: d.id })}
               >

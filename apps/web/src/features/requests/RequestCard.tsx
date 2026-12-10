@@ -79,7 +79,7 @@ export function RequestCard({
     <div className="card rq" data-testid={`request-${r.no}`}>
       <div className="row">
         <span className="mut sm">
-          #<Num>{r.no || "—"}</Num>
+          <span className="num">#{r.no || "—"}</span>
           {r.kind === "external" && ` · ${r.customerName ?? ""}`}
         </span>
         <span>

@@ -113,7 +113,7 @@ function ShiftForm({
         </Field>
       </div>
 
-      <div className="card">
+      <div className="card sect-m">
         <h3>{t("nozzle")}</h3>
         <div className="tw">
           <table className="t stack">
@@ -187,7 +187,7 @@ function ShiftForm({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card sect-m">
         <h3>{t("tank")}</h3>
         <div className="tw">
           <table className="t stack">
