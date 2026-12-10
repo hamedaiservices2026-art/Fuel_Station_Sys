@@ -90,7 +90,7 @@ describe("demo backend", () => {
     expect(
       await backend.send("ConfirmReceipt", {
         requestId,
-        tanks: [{ tankId: t2.id, dipBefore: 8_000, dipAfter: 39_990, receivedLitres: 31_990 }],
+        tanks: [{ tankId: t2.id, dipBefore: 8_000, dipAfter: 39_990 }],
         dipAfterAt: NOW.toISOString(),
         movementIds: [crypto.randomUUID()],
       }),

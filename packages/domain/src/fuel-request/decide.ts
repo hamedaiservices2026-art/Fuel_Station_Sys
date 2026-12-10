@@ -458,14 +458,13 @@ function confirmReceipt(
         `Tank ${line.tankId} is not a ${r.productId} tank at ${station.id}`,
       );
     }
-    if (
-      !isWholeNonNegative(line.dipBefore) ||
-      !isWholeNonNegative(line.dipAfter) ||
-      !isWholePositive(line.receivedLitres)
-    ) {
+    if (!isWholeNonNegative(line.dipBefore) || !isWholeNonNegative(line.dipAfter)) {
+      return refuse("invalid_input", "Dips are whole numbers of litres");
+    }
+    if (line.dipAfter <= line.dipBefore) {
       return refuse(
         "invalid_input",
-        "Dips and received litres are whole numbers; received is above zero",
+        `Tank ${tank.id}: the dip after unloading must be above the dip before`,
       );
     }
     if (line.dipAfter > tank.capacityLitres) {
@@ -476,11 +475,18 @@ function confirmReceipt(
     }
   }
 
-  const receivedLitres = command.tanks.reduce((sum, t) => sum + t.receivedLitres, 0);
+  // Received litres per tank are the dips' difference, never typed (Hamed, 10 Dec 2026).
+  const tanks = command.tanks.map((t) => ({
+    tankId: t.tankId,
+    dipBefore: t.dipBefore,
+    dipAfter: t.dipAfter,
+    receivedLitres: t.dipAfter - t.dipBefore,
+  }));
+  const receivedLitres = tanks.reduce((sum, t) => sum + t.receivedLitres, 0);
   const deliveryVariance = receivedLitres - delivered;
   const overLimit =
     Math.abs(deliveryVariance) * 10_000 > ctx.limits.deliveryVarianceBasisPoints * delivered;
-  const movements: StockMovement[] = command.tanks.map((line, i) => ({
+  const movements: StockMovement[] = tanks.map((line, i) => ({
     id: command.movementIds[i] as string,
     tankId: line.tankId,
     type: "delivery_in",
@@ -490,7 +496,7 @@ function confirmReceipt(
   return emit(r, ctx, {
     type: "ReceiptConfirmed",
     receipt: {
-      tanks: command.tanks,
+      tanks,
       receivedLitres,
       dipAfterAt: command.dipAfterAt,
       deliveryVariance,

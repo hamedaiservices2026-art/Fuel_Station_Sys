@@ -30,9 +30,7 @@ const statuses: Record<RequestStatus, () => FuelRequest> = {
 function receipt(litres: number): RequestCommand {
   return {
     type: "ConfirmReceipt",
-    tanks: [
-      { tankId: "t001-95a", dipBefore: 1_000, dipAfter: 1_000 + litres, receivedLitres: litres },
-    ],
+    tanks: [{ tankId: "t001-95a", dipBefore: 1_000, dipAfter: 1_000 + litres }],
     dipAfterAt: new Date("2026-12-09T07:00:00+03:00"),
     movementIds: ["mv1"],
   };

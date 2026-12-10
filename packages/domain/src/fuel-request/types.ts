@@ -57,6 +57,13 @@ export interface CarrierJob {
   notDeliveredNote: string | null;
 }
 
+/** What the station types per tank: the dips around unloading. Received litres are worked out. */
+export interface ReceiptDips {
+  tankId: string;
+  dipBefore: Litres;
+  dipAfter: Litres;
+}
+
 export interface ReceiptTank {
   tankId: string;
   dipBefore: Litres;
@@ -147,7 +154,7 @@ export type RequestCommand =
   | { type: "RecordDelivered"; deliveredLitres: Litres; deliveryNotePath: string }
   | { type: "RecordNotDelivered"; reason: NotDeliveredReason; note: string | null }
   | { type: "Rebook" }
-  | { type: "ConfirmReceipt"; tanks: ReceiptTank[]; dipAfterAt: Instant; movementIds: string[] }
+  | { type: "ConfirmReceipt"; tanks: ReceiptDips[]; dipAfterAt: Instant; movementIds: string[] }
   | { type: "CloseVariance"; reviewNote: string }
   | {
       type: "BookExternalDelivery";

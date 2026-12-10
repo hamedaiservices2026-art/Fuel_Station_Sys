@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { decide } from "./decide";
 import { actors, apply, booking, ctx, requestAfter } from "./fixtures";
-import type { ReceiptTank, RequestCommand } from "./types";
+import type { ReceiptDips, RequestCommand } from "./types";
 
 const dipAfterAt = new Date("2026-12-09T07:40:00+03:00");
 const confirm = (
-  tanks: ReceiptTank[],
+  tanks: ReceiptDips[],
   movementIds = tanks.map((t) => `mv-${t.tankId}`),
 ): RequestCommand => ({
   type: "ConfirmReceipt",
@@ -13,11 +13,10 @@ const confirm = (
   dipAfterAt,
   movementIds,
 });
-const into95a = (received: number): ReceiptTank => ({
+const into95a = (received: number): ReceiptDips => ({
   tankId: "t001-95a",
   dipBefore: 5_000,
   dipAfter: 5_000 + received,
-  receivedLitres: received,
 });
 
 describe("ConfirmReceipt", () => {
@@ -33,8 +32,8 @@ describe("ConfirmReceipt", () => {
     const result = decide(
       requestAfter(8),
       confirm([
-        { tankId: "t001-95a", dipBefore: 18_000, dipAfter: 38_000, receivedLitres: 20_000 },
-        { tankId: "t001-95b", dipBefore: 6_000, dipAfter: 18_000, receivedLitres: 12_000 },
+        { tankId: "t001-95a", dipBefore: 18_000, dipAfter: 38_000 },
+        { tankId: "t001-95b", dipBefore: 6_000, dipAfter: 18_000 },
       ]),
       ctx(actors.station1),
     );
@@ -78,7 +77,7 @@ describe("ConfirmReceipt", () => {
   });
 
   it("refuses a tank of another product or another station", () => {
-    const wrong = { tankId: "t001-91", dipBefore: 0, dipAfter: 32_000, receivedLitres: 32_000 };
+    const wrong = { tankId: "t001-91", dipBefore: 0, dipAfter: 32_000 };
     expect(decide(requestAfter(8), confirm([wrong]), ctx(actors.station1))).toMatchObject({
       ok: false,
       error: { code: "invalid_input" },
@@ -86,7 +85,7 @@ describe("ConfirmReceipt", () => {
   });
 
   it("refuses a dip after unloading above the tank's capacity", () => {
-    const over = { tankId: "t001-95b", dipBefore: 0, dipAfter: 20_001, receivedLitres: 20_001 };
+    const over = { tankId: "t001-95b", dipBefore: 0, dipAfter: 20_001 };
     expect(decide(requestAfter(8), confirm([over]), ctx(actors.station1))).toMatchObject({
       ok: false,
       error: { code: "invalid_input" },
@@ -190,5 +189,35 @@ describe("External delivery (ADR 0004)", () => {
       ok: false,
       error: { code: "not_permitted" },
     });
+  });
+});
+
+describe("ConfirmReceipt: received litres come from the dips", () => {
+  it("works out each tank's received litres as dip after minus dip before", () => {
+    const done = apply(
+      requestAfter(8),
+      confirm([
+        { tankId: "t001-95a", dipBefore: 18_000, dipAfter: 38_000 },
+        { tankId: "t001-95b", dipBefore: 6_000, dipAfter: 17_990 },
+      ]),
+      actors.station1,
+    );
+    expect(done.receipt).toMatchObject({
+      receivedLitres: 31_990,
+      deliveryVariance: -10,
+      tanks: [
+        { tankId: "t001-95a", receivedLitres: 20_000 },
+        { tankId: "t001-95b", receivedLitres: 11_990 },
+      ],
+    });
+  });
+
+  it("refuses a tank whose dip after unloading is not above its dip before", () => {
+    const result = decide(
+      requestAfter(8),
+      confirm([{ tankId: "t001-95a", dipBefore: 18_000, dipAfter: 18_000 }]),
+      ctx(actors.station1),
+    );
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_input" } });
   });
 });

@@ -80,7 +80,6 @@ export const requestCommandPayloads = {
           tankId: id,
           dipBefore: z.number().int().nonnegative(),
           dipAfter: z.number().int().nonnegative(),
-          receivedLitres: litres,
         }),
       )
       .min(1),

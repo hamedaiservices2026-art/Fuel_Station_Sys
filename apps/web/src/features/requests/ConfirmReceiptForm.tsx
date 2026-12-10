@@ -45,7 +45,7 @@ export function ConfirmReceiptForm({
         e.preventDefault();
         const outcome = await command.send("ConfirmReceipt", {
           requestId: r.id,
-          tanks: filled,
+          tanks: filled.map(({ tankId, dipBefore, dipAfter }) => ({ tankId, dipBefore, dipAfter })),
           dipAfterAt: new Date().toISOString(),
           movementIds: filled.map(() => crypto.randomUUID()),
         });

@@ -129,7 +129,7 @@ describe("handle: accepting a command", () => {
       "ConfirmReceipt",
       {
         requestId: R1,
-        tanks: [{ tankId: T95, dipBefore: 5_000, dipAfter: 37_000, receivedLitres: 32_000 }],
+        tanks: [{ tankId: T95, dipBefore: 5_000, dipAfter: 37_000 }],
         dipAfterAt: "2026-12-09T07:30:00+03:00",
         movementIds: [MV1],
       },
@@ -164,7 +164,7 @@ describe("handle: accepting a command", () => {
       "ConfirmReceipt",
       {
         requestId: R1,
-        tanks: [{ tankId: T95, dipBefore: 5_000, dipAfter: 36_000, receivedLitres: 31_000 }],
+        tanks: [{ tankId: T95, dipBefore: 5_000, dipAfter: 36_000 }],
         dipAfterAt: "2026-12-09T07:30:00+03:00",
         movementIds: [MV1],
       },
