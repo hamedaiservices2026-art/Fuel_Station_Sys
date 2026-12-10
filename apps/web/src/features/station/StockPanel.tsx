@@ -1,4 +1,4 @@
-import type { Catalog } from "../../backend/types";
+import type { Catalog } from "@okten/client";
 import { useStock } from "../../app/backend-context";
 import { fmtLitres, useT } from "../../app/i18n";
 import { TankGauge } from "../../app/brand";

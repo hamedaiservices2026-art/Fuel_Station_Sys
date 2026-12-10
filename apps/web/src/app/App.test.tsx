@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createDemoBackend } from "../backend/demo/demo-backend";
+import { createDemoBackend } from "@okten/client/demo";
 import { App } from "./App";
 import { BackendProvider } from "./backend-context";
 import { LangProvider } from "./i18n";

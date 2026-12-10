@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useCommand } from "../../app/backend-context";
 import { useName, useT } from "../../app/i18n";
 import { Field, RefusalNote } from "../../app/ui";
-import type { Catalog } from "../../backend/types";
+import type { Catalog } from "@okten/client";
 
 type Form = "createForStation" | "externalDelivery" | null;
 

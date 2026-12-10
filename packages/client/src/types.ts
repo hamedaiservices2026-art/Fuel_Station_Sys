@@ -1,6 +1,6 @@
 import type { fuelRequest, shiftClose } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
-import type { Envelope } from "../offline/outbox";
+import type { Envelope } from "./offline/outbox";
 
 export type Role =
   "management" | "movement_supervisor" | "station_supervisor" | "dispatcher" | "driver";
@@ -248,7 +248,7 @@ export interface Backend {
    */
   submit(envelope: Envelope, jobLink?: string): Promise<Outcome>;
   /** Upload a photo to a path chosen on the phone; an existing file there counts as done. */
-  putPhoto(path: string, file: Blob, jobLink?: string): Promise<void>;
+  putPhoto(path: string, file: Blob | ArrayBuffer, jobLink?: string): Promise<void>;
   /** The signed-in profile's id as last seen, without a network call; null when signed out. */
   currentProfileId(): string | null;
   /** Demo only: pretend the phone has no signal, to try the offline mode. */

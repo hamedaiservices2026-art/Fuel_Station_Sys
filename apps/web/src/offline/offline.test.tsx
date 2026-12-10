@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createDemoBackend } from "../backend/demo/demo-backend";
-import { catalog, DEMO_PASSWORD } from "../backend/demo/seed";
-import type { Backend } from "../backend/types";
+import { createDemoBackend } from "@okten/client/demo";
+import { catalog, DEMO_PASSWORD } from "@okten/client/demo";
+import type { Backend } from "@okten/client";
 import { App } from "../app/App";
 import { BackendProvider } from "../app/backend-context";
 import { LangProvider } from "../app/i18n";
-import { createOutbox, MemoryOutboxStore } from "./outbox";
+import { createOutbox, MemoryOutboxStore } from "@okten/client";
 
 const NOW = new Date("2026-12-10T08:00:00+03:00");
 const S1 = "00000000-0000-0000-0003-000000000001";
@@ -48,7 +48,7 @@ describe("two phones on one shift", () => {
     const phone = () =>
       createOutbox(
         new MemoryOutboxStore(),
-        { send: (e, l) => backend.submit(e, l), upload: (p, f) => backend.putPhoto(p, f) },
+        { send: (e, l) => backend.submit(e, l), upload: (p, f) => backend.putPhoto(p, f as Blob) },
         () => backend.currentProfileId(),
       );
     const [a, b] = [phone(), phone()];

@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useBackend } from "../../app/backend-context";
 import { fmtLitres, useName, useT } from "../../app/i18n";
 import { Num } from "../../app/ui";
-import type { Catalog, RequestRow } from "../../backend/types";
+import type { Catalog, RequestRow } from "@okten/client";
 import { todayBusinessDay } from "../shifts/ShiftsPage";
 import { ReportGrid, useClosedShiftsOf } from "./ReportsPage";
 import { reportTable } from "./table";

@@ -4,7 +4,7 @@ import writeXlsxFile from "write-excel-file/browser";
 import { useBackend } from "../../app/backend-context";
 import { fmtLitres, fmtSar, useLang, useName, useT } from "../../app/i18n";
 import { Field, Num } from "../../app/ui";
-import type { Catalog, Profile } from "../../backend/types";
+import type { Catalog, Profile } from "@okten/client";
 import { ShiftFigures } from "../shifts/ShiftFigures";
 import { todayBusinessDay, useClosedShifts } from "../shifts/ShiftsPage";
 import { reportTable, type Cell, type ReportTable } from "./table";

@@ -1,5 +1,7 @@
 # The phone app is the web app, installed, with its own outbox
 
+> The native Expo app for drivers and station staff is in ADR 0014. This ADR still holds: the installable web app stays.
+
 Release 2's offline phone app is the release 1 web app made installable (a progressive web app: manifest, icons, a service worker that keeps the app's files on the phone). Writes go through an insert-only outbox of command envelopes kept on the phone in IndexedDB, sent to the Command gateway in order when there is a signal; reads show the last answers the phone loaded. This replaces the Expo app with PowerSync that ADR 0012 planned for release 2. We chose it because Okten has no Apple or Google developer account, so a store app cannot reach iPhones, and PowerSync's free plan caps the organization at 50 phones online at once, well below 100 stations plus carriers and office (Hamed, 10 Dec 2026).
 
 ## Considered Options

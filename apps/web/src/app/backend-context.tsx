@@ -7,19 +7,12 @@ import {
   type ReactNode,
 } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { ReadCache } from "@okten/client";
 import type { Outcome } from "@okten/gateway";
-import type {
-  Backend,
-  Catalog,
-  DriverRow,
-  JobView,
-  OpenShift,
-  Profile,
-  RequestRow,
-} from "../backend/types";
-import { OFFLINE_TYPES, scopeOf } from "../offline/commands";
+import type { Backend } from "@okten/client";
+import { OFFLINE_TYPES, scopeOf } from "@okten/client";
 import { IdbOutboxStore } from "../offline/idb-store";
-import { actorOf, applyLocally, patchJobView } from "../offline/local";
+import { applyQueuedStep } from "@okten/client";
 import {
   createOutbox,
   MemoryOutboxStore,
@@ -27,8 +20,8 @@ import {
   type Outbox,
   type OutboxItem,
   type Submitted,
-} from "../offline/outbox";
-import { takePhotos } from "../offline/photos";
+} from "@okten/client";
+import { takePhotos } from "@okten/client";
 
 const BackendContext = createContext<Backend | null>(null);
 
@@ -64,6 +57,12 @@ export function useStock(stationId: string) {
 
 type Refused = Extract<Outcome, { status: "refused" }>;
 
+/** The query cache as the shared code reads it. */
+const cacheOf = (client: QueryClient): ReadCache => ({
+  get: (key) => client.getQueryData(key),
+  set: (key, update) => client.setQueryData(key, update),
+});
+
 const outboxes = new WeakMap<Backend, Outbox>();
 
 /**
@@ -81,7 +80,11 @@ export function outboxOf(backend: Backend): Outbox {
       store,
       {
         send: (envelope, jobLink) => backend.submit(envelope, jobLink),
-        upload: (path, file) => backend.putPhoto(path, file),
+        // In the browser a shelved photo is always the picked file itself.
+        upload: (path, file) =>
+          file instanceof Blob
+            ? backend.putPhoto(path, file)
+            : Promise.reject(new Error("photo is not a file in this browser")),
       },
       () => backend.currentProfileId(),
     );
@@ -152,47 +155,6 @@ export function useOutboxSync() {
   }, [outbox, client]);
 }
 
-/** Show a queued step on this phone at once: the same domain rules, or the refusal they give. */
-function applyQueued(
-  client: QueryClient,
-  type: string,
-  payload: Record<string, unknown>,
-  jobLink: string | undefined,
-): Refused | null {
-  if (jobLink) {
-    client.setQueryData<JobView | null>(["job", jobLink], (view) =>
-      view ? patchJobView(view, type, payload) : view,
-    );
-    return null;
-  }
-  const rows = client.getQueryData<RequestRow[]>(["requests"]);
-  const catalog = client.getQueryData<Catalog>(["catalog"]);
-  const me = client.getQueryData<Profile | null>(["me"]) ?? null;
-  const actor = actorOf(me);
-  if (rows && catalog && actor) {
-    const result = applyLocally(rows, type, payload, {
-      actor,
-      catalog,
-      drivers: client.getQueryData<DriverRow[]>(["drivers"]) ?? [],
-      carrierId: me?.carrierId ?? null,
-      now: new Date(),
-    });
-    if (!result.ok) return result.refusal;
-    client.setQueryData(["requests"], result.rows);
-  }
-  if (type === "SaveShiftDraft" || type === "CloseShift") {
-    const stationId = String(payload.stationId);
-    client.setQueryData<OpenShift>(["openShift", stationId], (open) =>
-      open
-        ? type === "CloseShift"
-          ? { ...open, closedWaiting: true }
-          : { ...open, draft: payload.draft as OpenShift["draft"] }
-        : open,
-    );
-  }
-  return null;
-}
-
 /**
  * Send one command. Steps that work offline go through the phone's outbox (ADR 0013): with a
  * signal they are sent at once; without one they are kept, checked by the domain on the phone and
@@ -239,7 +201,12 @@ export function useCommand(jobLink?: string) {
         ...(jobLink ? { jobLink } : {}),
       });
       if (outcome.status !== "queued") return outcome;
-      const local = applyQueued(client, type, payload as Record<string, unknown>, jobLink);
+      const local = applyQueuedStep(
+        cacheOf(client),
+        type,
+        payload as Record<string, unknown>,
+        jobLink,
+      );
       if (local) {
         await outbox.dismiss(envelope.commandId);
         return local;

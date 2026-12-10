@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDemoBackend } from "../../backend/demo/demo-backend";
-import { catalog, DEMO_PASSWORD } from "../../backend/demo/seed";
+import { createDemoBackend } from "@okten/client/demo";
+import { catalog, DEMO_PASSWORD } from "@okten/client/demo";
 import { summarize } from "./summary";
 import { reportTable } from "./table";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDemoBackend } from "../backend/demo/demo-backend";
-import { catalog } from "../backend/demo/seed";
+import { createDemoBackend } from "../demo/demo-backend";
+import { catalog } from "../demo/seed";
 import { actorOf, applyLocally } from "./local";
 
 function need<T>(value: T | null | undefined): T {

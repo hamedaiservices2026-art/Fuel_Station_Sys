@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useBackend } from "../../app/backend-context";
 import { fmtLitres, fmtSar, fmtTime, useName, useT } from "../../app/i18n";
 import { Num } from "../../app/ui";
-import type { SettingsData } from "../../backend/types";
+import type { SettingsData } from "@okten/client";
 import { Editor, type FieldDef } from "./Editor";
 import { GoLivePanel } from "./GoLivePanel";
 import { UsersPanel } from "./UsersPanel";

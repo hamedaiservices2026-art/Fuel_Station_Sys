@@ -11,9 +11,12 @@ Fuel request tracking (Aramco booking to station receipt) and shift close (nozzl
 ```
 apps/
   web/         React + Vite web app for every role; runs as an in-browser demo without Supabase
+  mobile/      Expo (React Native) app for drivers and station supervisors; Android APK from CI
 packages/
   domain/      business rules as pure TypeScript (no I/O); tested with Vitest
   contracts/   command and event shapes shared by web, gateway and mobile
+  client/      the apps' side of the gateway: backend port, Supabase and demo adapters, outbox
+  i18n/        the Arabic, English and Urdu words of both apps
 supabase/
   migrations/  tables, constraints, row-level security, views
   seed.sql     demo data: 3 stations in 2 regions, 2 carriers, 1 terminal, a user per role
@@ -22,6 +25,8 @@ supabase/
 ```
 
 Release 2 makes `apps/web` the phone app too: it installs from the browser ("Add to Home Screen") and works offline with its own outbox ([ADR 0013](docs/adr/0013-the-phone-app-is-the-web-app-installed-with-its-own-outbox.md), [release 2 plan](docs/design/release-2-plan.md)).
+
+The native app ([ADR 0014](docs/adr/0014-a-native-expo-app-for-drivers-and-station-staff.md), [plan](docs/design/native-app-plan.md)) is for the people who work on a phone: drivers and station supervisors. It shares the rules, the words and the outbox with the web app.
 
 ## Run
 
@@ -53,6 +58,15 @@ Without settings it runs the demo: data lives in the browser, every seeded accou
 pnpm --filter @okten/web build
 cd apps/web && node e2e/offline-check.mjs [folder-for-screenshots]
 ```
+
+### Native app
+
+```sh
+pnpm --filter @okten/mobile test      # screen tests (jest-expo) against the demo
+cd apps/mobile && npx expo start      # needs a development build or an Android emulator
+```
+
+Without `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` the app runs the demo on the phone, with the same accounts and password as the web demo. The **Android APK** workflow builds an installable APK on every pull request and merge that touches the app, and by hand (Actions, Android APK, Run workflow; tick "demo" for the demo build). Download it from the run's Artifacts, unzip, copy it to an Android phone and open it ("install unknown apps" must be allowed for the file manager). iPhone builds need Okten's Apple developer account.
 
 ### Database tests
 

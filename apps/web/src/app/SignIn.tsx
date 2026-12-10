@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { profiles } from "../backend/demo/seed";
+import { profiles } from "@okten/client/demo";
 import { useBackend } from "./backend-context";
 import { LangSwitch, useT } from "./i18n";
 import { Wordmark } from "./brand";

@@ -1,4 +1,4 @@
-import type { StringKey } from "./i18n";
+import type { StringKey } from "./strings";
 
 /**
  * Urdu (اردو), right-to-left like Arabic. Written for station and carrier staff; a native speaker
@@ -19,6 +19,8 @@ export const urdu: Record<StringKey, string> = {
   railSub: "فیول آپریشنز",
   menu: "مینو",
   room: "خالی گنجائش",
+  demoBannerApp:
+    "ڈیمو: ڈیٹا صرف اسی فون پر ہے اور محفوظ نہیں ہوتا۔ ہر اکاؤنٹ کا پاس ورڈ: okten-demo",
   loadLess: "ایک لوڈ کم",
   loadMore: "ایک لوڈ اور",
   loading: "لوڈ ہو رہا ہے…",
@@ -319,4 +321,14 @@ export const urdu: Record<StringKey, string> = {
     "شفٹ اس فون پر بند ہو گئی؛ سگنل آنے پر بھیج دی جائے گی۔ اگلی شفٹ بھیجنے کے بعد کھلے گی۔",
   signOutUnsent:
     "آپ کے کچھ قدم ابھی نہیں بھیجے گئے۔ وہ اسی فون پر رہیں گے اور دوبارہ سائن اِن پر بھیجے جائیں گے۔ سائن آؤٹ کریں؟",
+  useWebApp: "آپ کا کام ویب ایپ میں ہے۔ یہ ایپ ڈرائیوروں اور اسٹیشن سپروائزروں کے لیے ہے۔",
+  openWebApp: "ویب ایپ کھولیں",
+  scanQr: "اسٹیشن کا QR اسکین کریں",
+  cameraRefused: "کیمرے کی اجازت نہیں ہے۔ فون کی سیٹنگز میں اجازت دیں، یا کوڈ لکھیں۔",
+  takePhoto: "تصویر لیں",
+  pickPhoto: "گیلری سے",
+  photoReady: "تصویر تیار ہے؛ یہ قدم کے ساتھ اپ لوڈ ہوگی",
+  incoming: "راستے میں لوڈ",
+  nothingIncoming: "راستے میں کوئی لوڈ نہیں",
+  needsGoLiveOnWeb: "اسٹیشن ابھی لائیو نہیں ہوا۔ ابتدائی اعداد ایک بار ویب ایپ میں درج کریں۔",
 };

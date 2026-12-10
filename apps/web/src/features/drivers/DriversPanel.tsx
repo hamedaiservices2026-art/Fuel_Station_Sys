@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useBackend, useCommand } from "../../app/backend-context";
 import { useT } from "../../app/i18n";
 import { Field, RefusalNote } from "../../app/ui";
-import type { DriverRow } from "../../backend/types";
+import type { DriverRow } from "@okten/client";
 
 export function useDrivers() {
   const backend = useBackend();

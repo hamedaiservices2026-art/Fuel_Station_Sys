@@ -8,10 +8,16 @@ export interface Envelope {
   issuedAt: string;
 }
 
+/**
+ * A picked photo: the file itself in the browser, or the address of a copy kept in the native
+ * app's own folder (a Blob cannot be stored on a phone's SQLite).
+ */
+export type PhotoData = Blob | { uri: string; name: string; type: string };
+
 /** A photo a command names, kept until it is uploaded to that path. */
 export interface PendingPhoto {
   path: string;
-  file: Blob;
+  file: PhotoData;
 }
 
 type Refused = Extract<Outcome, { status: "refused" }>;
@@ -47,7 +53,7 @@ export class OfflineError extends Error {
 
 export interface Transport {
   send(envelope: Envelope, jobLink?: string): Promise<Outcome>;
-  upload(path: string, file: Blob): Promise<void>;
+  upload(path: string, file: PhotoData): Promise<void>;
 }
 
 export type Submitted = Outcome | { status: "queued" };

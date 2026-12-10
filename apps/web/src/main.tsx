@@ -5,8 +5,8 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { App } from "./app/App";
 import { BackendProvider } from "./app/backend-context";
 import { LangProvider } from "./app/i18n";
-import { createDemoBackend } from "./backend/demo/demo-backend";
-import { createSupabaseBackend } from "./backend/supabase-backend";
+import { createDemoBackend } from "@okten/client/demo";
+import { createSupabaseBackend } from "@okten/client";
 import { KEPT_FOR_MS, keptReadsPersister } from "./offline/kept-reads";
 // Okten's site faces, bundled so the installed app has them with no signal.
 import "@fontsource/lexend-deca/latin-400.css";
