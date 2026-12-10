@@ -8,6 +8,10 @@ import { actionsFor } from "./actions";
 import { CapacityWarning } from "./CapacityWarning";
 import { ConfirmReceiptForm } from "./ConfirmReceiptForm";
 import { JobLinkIssuer } from "./JobLinkIssuer";
+import { DriverPickForm } from "../drivers/DriverPickForm";
+
+/** Actions with a form of their own rather than the simple field list. */
+const FORMS = new Set(["ConfirmReceipt", "IssueJobLink", "CarrierAccept", "AssignDriver"]);
 
 type FieldSpec =
   | { name: string; label: string; kind: "text" | "optional" }
@@ -52,11 +56,6 @@ export function RequestCard({
       { name: "carrierId", label: t("carrier"), kind: "select", options: carriers },
     ],
     SwapCarrier: [{ name: "carrierId", label: t("carrier"), kind: "select", options: carriers }],
-    CarrierAccept: [
-      { name: "driverName", label: t("driver"), kind: "text" },
-      { name: "plate", label: t("plate"), kind: "text" },
-      { name: "driverMobile", label: t("mobile"), kind: "text" },
-    ],
     CarrierReject: [{ name: "reason", label: t("reason"), kind: "text" }],
     CloseVariance: [{ name: "reviewNote", label: t("reviewNote"), kind: "text" }],
     SkipQr: [{ name: "plate", label: t("plate"), kind: "text" }],
@@ -146,7 +145,7 @@ export function RequestCard({
       {actions.length > 0 && (
         <div className="acts">
           {actions.map((type) =>
-            specs[type] || type === "ConfirmReceipt" || type === "IssueJobLink" ? (
+            specs[type] || FORMS.has(type) ? (
               <button
                 key={type}
                 className={`btn sm ${open === type ? "" : "gh"}`}
@@ -172,6 +171,14 @@ export function RequestCard({
         <ConfirmReceiptForm request={r} catalog={catalog} onDone={() => setOpen(null)} />
       )}
       {open === "IssueJobLink" && <JobLinkIssuer requestId={r.id} />}
+      {(open === "CarrierAccept" || open === "AssignDriver") && (
+        <DriverPickForm
+          key={open}
+          type={open}
+          pending={command.pending}
+          onSubmit={(payload) => run(open, payload)}
+        />
+      )}
       {open && specs[open] && (
         <SimpleForm
           key={open}

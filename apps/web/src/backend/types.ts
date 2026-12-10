@@ -1,7 +1,17 @@
 import type { fuelRequest, shiftClose } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
 
-export type Role = "management" | "movement_supervisor" | "station_supervisor" | "dispatcher";
+export type Role =
+  "management" | "movement_supervisor" | "station_supervisor" | "dispatcher" | "driver";
+
+/** A driver account of the dispatcher's carrier (release 2). */
+export interface DriverRow {
+  id: string;
+  code: string;
+  fullName: string;
+  phone: string | null;
+  active: boolean;
+}
 
 export interface Profile {
   id: string;
@@ -244,4 +254,6 @@ export interface Backend {
   markRead(ids: string[]): Promise<void>;
   /** When the station went live, or null before its opening figures are in. */
   goLiveAt(stationId: string): Promise<Date | null>;
+  /** The signed-in dispatcher's drivers, retired ones included (row-level security). */
+  drivers(): Promise<DriverRow[]>;
 }

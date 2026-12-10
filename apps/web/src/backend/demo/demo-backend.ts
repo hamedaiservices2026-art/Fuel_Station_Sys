@@ -30,6 +30,7 @@ import type {
 import {
   catalog as seedCatalog,
   DEMO_PASSWORD,
+  driverPhones,
   openingDip,
   openingReading,
   prices as seedPrices,
@@ -84,13 +85,14 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     carriers: seedCatalog.carriers.map((c) => ({ ...c, phone: null, active: true })),
     paymentMethods: seedCatalog.paymentMethods.map((m, i) => ({ ...m, sort: i, active: true })),
     regionOwners: seedRegionOwners.map((o) => ({ ...o, id: crypto.randomUUID() })),
-    users: seedProfiles.map((p) => ({ ...p, phone: null, active: true })),
+    users: seedProfiles.map((p) => ({ ...p, phone: driverPhones[p.code] ?? null, active: true })),
   };
   const catalog: Catalog = structuredClone(seedCatalog);
   const prices: typeof seedPrices = [];
   const profiles: (Profile & { canChangeDeliveryStation: boolean })[] = [];
   const regionOwners: typeof seedRegionOwners = [];
   const stationFacts: ConstructorParameters<typeof MemoryStore>[0]["stations"] = [];
+  const driverFacts: NonNullable<ConstructorParameters<typeof MemoryStore>[0]["drivers"]> = [];
   const passwords = new Map<string, string>();
   const omit = <T extends object, K extends keyof T>(row: T, ...keys: K[]): Omit<T, K> => {
     const drop = new Set<PropertyKey>(keys);
@@ -138,6 +140,18 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
       active(settings.users).map((r) => omit(r, "phone", "active")),
     );
     refill(
+      driverFacts,
+      settings.users
+        .filter((u) => u.role === "driver" && u.carrierId)
+        .map((u) => ({
+          id: u.id,
+          carrierId: u.carrierId as string,
+          fullName: u.fullName,
+          mobile: u.phone ?? "",
+          active: u.active,
+        })),
+    );
+    refill(
       regionOwners,
       settings.regionOwners.map((r) => omit(r, "id")),
     );
@@ -156,7 +170,12 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
   };
   rebuild();
 
-  const store = new MemoryStore({ stations: stationFacts, regionOwners, calendar: CALENDAR });
+  const store = new MemoryStore({
+    stations: stationFacts,
+    regionOwners,
+    calendar: CALENDAR,
+    drivers: driverFacts,
+  });
   const times = { morningStart: "06:00", nightStart: "18:00" };
   const current = shiftClose.shiftAt(clock.now(), times);
   const first = shiftClose.previousShift(current.businessDate, current.shift);
@@ -363,7 +382,11 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
       if (credentials.kind === "job_link") {
         const request = await linkedRequest(credentials.token);
         return request
-          ? { orgId: ORG, profileId: null, actor: { kind: "driver", requestId: request.id } }
+          ? {
+              orgId: ORG,
+              profileId: null,
+              actor: { kind: "driver", via: "link", requestId: request.id },
+            }
           : null;
       }
       const p = profiles.find((x) => x.id === credentials.userId);
@@ -390,6 +413,16 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
           return {
             ...base,
             actor: { kind: "dispatcher", profileId: p.id, carrierId: p.carrierId ?? "" },
+          };
+        case "driver":
+          return {
+            ...base,
+            actor: {
+              kind: "driver",
+              via: "account",
+              profileId: p.id,
+              carrierId: p.carrierId ?? "",
+            },
           };
       }
     },
@@ -429,6 +462,22 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
       return "committed";
     },
     async logCommand(write) {
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+    async driverOf(_org, id) {
+      const u = settings.users.find((x) => x.id === id && x.role === "driver");
+      return u?.carrierId ? { carrierId: u.carrierId, active: u.active } : null;
+    },
+    async hasOpenJob(_org, id) {
+      return [...store.requests.values()].some(
+        ({ request }) => request.job?.driverId === id && OPEN_JOB.has(request.status),
+      );
+    },
+    async retire(write) {
+      const u = settings.users.find((x) => x.id === write.profileId);
+      if (u) u.active = false;
+      rebuild();
       store.outcomes.set(write.commandId, write.outcome);
       return "committed";
     },
@@ -474,6 +523,8 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
         return r.deliveryStationId === me.stationId || r.stationId === me.stationId;
       case "dispatcher":
         return r.job?.carrierId === me.carrierId;
+      case "driver":
+        return r.job?.driverId === me.id;
       case "movement_supervisor":
         // Build note default 11: movement supervisors read every request; Take checks the region.
         return true;
@@ -640,6 +691,20 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     async goLiveAt(stationId) {
       // Every demo station is live; go-live itself is shown on a real project only.
       return catalog.stations.some((s) => s.id === stationId) ? goLiveAt : null;
+    },
+    async drivers() {
+      const me = signedIn;
+      return settings.users
+        .filter(
+          (u) => u.role === "driver" && me?.role === "dispatcher" && u.carrierId === me.carrierId,
+        )
+        .map((u) => ({
+          id: u.id,
+          code: u.code,
+          fullName: u.fullName,
+          phone: u.phone,
+          active: u.active,
+        }));
     },
     async send(type, payload, jobLink): Promise<Outcome> {
       const credentials: Credentials | null = jobLink

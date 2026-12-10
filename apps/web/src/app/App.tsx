@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../backend/types";
+import { DriversPanel } from "../features/drivers/DriversPanel";
+import { MyJobs } from "../features/drivers/MyJobs";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";
 import { NotificationBell } from "../features/notifications/NotificationBell";
 import { Dashboard } from "../features/reports/Dashboard";
@@ -43,7 +45,8 @@ const TABS: Record<Profile["role"], string[]> = {
   station_supervisor: ["tabStation", "tabShift", "tabShifts", "tabReports"],
   movement_supervisor: ["tabRequests", "tabShifts", "tabReports"],
   management: ["tabDashboard", "tabRequests", "tabShifts", "tabReports", "tabSettings"],
-  dispatcher: ["tabJobs"],
+  dispatcher: ["tabJobs", "tabDrivers"],
+  driver: ["tabMyJobs"],
 };
 
 function Shell({ me }: { me: Profile }) {
@@ -100,8 +103,12 @@ function Shell({ me }: { me: Profile }) {
         <main>
           {tab === "tabSettings" ? (
             <SettingsPage />
+          ) : tab === "tabDrivers" ? (
+            <DriversPanel />
           ) : !catalog.data || !requests.data ? (
             <p className="mut">{t("loading")}</p>
+          ) : tab === "tabMyJobs" ? (
+            <MyJobs requests={requests.data} catalog={catalog.data} />
           ) : tab === "tabDashboard" ? (
             <Dashboard catalog={catalog.data} requests={requests.data} />
           ) : tab === "tabReports" ? (

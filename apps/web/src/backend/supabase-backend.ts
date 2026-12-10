@@ -59,6 +59,7 @@ function toRequest(r: Row): RequestRow {
     job: job
       ? {
           carrierId: String(job.carrier_id),
+          driverId: str(job.driver_id),
           driverName: str(job.driver_name),
           plate: str(job.plate),
           driverMobile: str(job.driver_mobile),
@@ -559,6 +560,23 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
         await sb.from("station_go_live").select("at").eq("station_id", stationId),
       ) as Row[];
       return rows[0] ? new Date(String(rows[0].at)) : null;
+    },
+    async drivers() {
+      // Row-level security lets a dispatcher read only their own carrier's drivers.
+      const rows = must(
+        await sb
+          .from("profiles")
+          .select("id, code, full_name, phone, active")
+          .eq("role", "driver")
+          .order("full_name"),
+      ) as Row[];
+      return rows.map((r) => ({
+        id: String(r.id),
+        code: String(r.code),
+        fullName: String(r.full_name),
+        phone: str(r.phone),
+        active: Boolean(r.active),
+      }));
     },
   };
 }

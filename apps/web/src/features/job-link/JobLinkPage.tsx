@@ -4,6 +4,7 @@ import { fuelRequest } from "@okten/domain";
 import { useBackend, useCommand } from "../../app/backend-context";
 import { fmtLitres, LangSwitch, useName, useT } from "../../app/i18n";
 import { Field, RefusalNote, StatusPill } from "../../app/ui";
+import type { JobView } from "../../backend/types";
 
 /**
  * The Driver's page, opened from a Job link with no account (ADR 0005): record loading, check the
@@ -11,15 +12,9 @@ import { Field, RefusalNote, StatusPill } from "../../app/ui";
  */
 export function JobLinkPage({ token }: { token: string }) {
   const t = useT();
-  const name = useName();
   const backend = useBackend();
   const command = useCommand(token);
   const job = useQuery({ queryKey: ["job", token], queryFn: () => backend.jobForLink(token) });
-  const [litres, setLitres] = useState("");
-  const [code, setCode] = useState("");
-  const [notePath, setNotePath] = useState<string | null>(null);
-  const [notDelivered, setNotDelivered] = useState(false);
-  const [reason, setReason] = useState<string>(fuelRequest.NOT_DELIVERED_REASONS[0]);
   const [finished, setFinished] = useState(false);
 
   const header = (
@@ -45,19 +40,49 @@ export function JobLinkPage({ token }: { token: string }) {
       </div>
     );
 
+  return (
+    <div className="driver">
+      {header}
+      <DriverJobSteps job={j} command={command} onFinished={() => setFinished(true)} />
+    </div>
+  );
+}
+
+/**
+ * A Driver's steps on one job, shared by the Job link page and the signed-in driver's My jobs
+ * tab: record loading, check the station's QR code, record delivery with a photo of the
+ * delivery note, or say why it was not delivered.
+ */
+export function DriverJobSteps({
+  job: j,
+  command,
+  onFinished,
+}: {
+  job: JobView;
+  command: ReturnType<typeof useCommand>;
+  onFinished?: () => void;
+}) {
+  const t = useT();
+  const name = useName();
+  const backend = useBackend();
+  const [litres, setLitres] = useState("");
+  const [code, setCode] = useState("");
+  const [notePath, setNotePath] = useState<string | null>(null);
+  const [notDelivered, setNotDelivered] = useState(false);
+  const [reason, setReason] = useState<string>(fuelRequest.NOT_DELIVERED_REASONS[0]);
+
   const send = async (type: string, payload: object) => {
     const outcome = await command.send(type, { requestId: j.requestId, ...payload });
     if (outcome.status === "accepted") {
       setLitres("");
       setCode("");
-      if (type === "RecordDelivered" || type === "RecordNotDelivered") setFinished(true);
+      if (type === "RecordDelivered" || type === "RecordNotDelivered") onFinished?.();
     }
   };
   const digits = (v: string) => v.replace(/\D/g, "");
 
   return (
-    <div className="driver">
-      {header}
+    <div data-testid={`job-${j.no}`}>
       <div className="card">
         <div className="row">
           <span className="mut sm">#{j.no}</span>

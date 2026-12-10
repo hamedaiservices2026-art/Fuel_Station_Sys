@@ -359,6 +359,32 @@ const strings = {
   openRequests: ["طلبات مفتوحة", "Open requests"],
   lowStock: ["مخزون منخفض", "Low stock"],
   litresSold: ["اللترات المباعة", "Litres sold"],
+  // Release 2: driver accounts
+  tabDrivers: ["السائقون", "Drivers"],
+  tabMyJobs: ["مهامي", "My jobs"],
+  addDriver: ["إضافة سائق", "Add driver"],
+  driverCodeHint: [
+    "يُقترح رقم جوال السائق رمزًا للدخول لأنه يحفظه.",
+    "The driver's mobile number is suggested as the sign-in code, since they know it by heart.",
+  ],
+  typedDriver: [
+    "سائق بلا حساب (اكتب الاسم والجوال)",
+    "Driver without an account (type name and mobile)",
+  ],
+  AssignDriver: ["تغيير السائق", "Change driver"],
+  RetireDriver: ["إيقاف السائق", "Retire driver"],
+  ResetDriverPassword: ["تغيير كلمة المرور", "Reset password"],
+  retired: ["موقوف", "Retired"],
+  noOpenJobs: ["لا توجد مهام مفتوحة", "No open jobs"],
+  driver_unavailable: [
+    "اختر سائقًا نشطًا من شركة النقل نفسها",
+    "Pick an active driver of this job's carrier",
+  ],
+  driver_has_open_job: [
+    "لدى السائق مهمة مفتوحة؛ أعطها لسائق آخر أولًا",
+    "This driver has an open job; give it to another driver first",
+  ],
+  n_job_given_to_driver: ["مهمة نقل جديدة لك", "A carrier job was given to you"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

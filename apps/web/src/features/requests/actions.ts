@@ -43,6 +43,7 @@ export function actionsFor(r: RequestRow, me: Profile): string[] {
       const ours = r.job?.carrierId === me.carrierId;
       add("CarrierAccept", ours);
       add("CarrierReject", ours);
+      add("AssignDriver", ours);
       if (ours && LINKABLE.includes(r.status)) out.push("IssueJobLink");
       add("RecordNotDelivered", ours);
       break;
@@ -66,6 +67,8 @@ export function waitsFor(r: RequestRow, me: Profile): boolean {
       return ["variance", "not_delivered"].includes(r.status);
     case "dispatcher":
       return r.status === "assigned" || r.status === "accepted";
+    case "driver":
+      return r.status === "accepted" || r.status === "in_transit";
   }
 }
 

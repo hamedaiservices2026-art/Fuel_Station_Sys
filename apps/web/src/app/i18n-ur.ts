@@ -285,4 +285,19 @@ export const urdu: Record<StringKey, string> = {
   openRequests: "کھلی درخواستیں",
   lowStock: "کم اسٹاک",
   litresSold: "فروخت شدہ لیٹر",
+  // Release 2: driver accounts
+  tabDrivers: "ڈرائیور",
+  tabMyJobs: "میرے کام",
+  addDriver: "ڈرائیور شامل کریں",
+  driverCodeHint:
+    "ڈرائیور کا موبائل نمبر سائن اِن کوڈ کے طور پر تجویز کیا جاتا ہے، کیونکہ وہ اسے یاد رکھتا ہے۔",
+  typedDriver: "بغیر اکاؤنٹ کا ڈرائیور (نام اور موبائل لکھیں)",
+  AssignDriver: "ڈرائیور بدلیں",
+  RetireDriver: "ڈرائیور کو بند کریں",
+  ResetDriverPassword: "پاس ورڈ بدلیں",
+  retired: "بند",
+  noOpenJobs: "کوئی کھلا کام نہیں",
+  driver_unavailable: "اسی ٹرانسپورٹ کمپنی کا کوئی فعال ڈرائیور چنیں",
+  driver_has_open_job: "اس ڈرائیور کا ایک کام کھلا ہے؛ پہلے وہ کسی اور ڈرائیور کو دیں",
+  n_job_given_to_driver: "آپ کو ایک نیا ٹرانسپورٹ کام دیا گیا",
 };
