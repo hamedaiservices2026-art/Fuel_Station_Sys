@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createDemoBackend } from "./demo-backend";
 import { catalog, DEMO_PASSWORD } from "./seed";
 
+function need<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("missing fixture");
+  return value;
+}
+
 const NOW = new Date("2026-12-10T08:00:00+03:00");
-const station = catalog.stations[0]!;
-const p95 = catalog.products.find((p) => p.code === "95")!;
-const carrierA = catalog.carriers[0]!;
+const station = need(catalog.stations[0]);
+const p95 = need(catalog.products.find((p) => p.code === "95"));
+const carrierA = need(catalog.carriers[0]);
 const ok = { status: "accepted" };
 
 describe("demo backend", () => {
@@ -80,8 +85,8 @@ describe("demo backend", () => {
     expect(await backend.jobForLink(token)).toBeNull();
 
     await as("ST-001");
-    const t2 = catalog.tanks.find((t) => t.stationId === station.id && t.code === "T2")!;
-    const before = (await backend.stock(station.id)).find((s) => s.tankId === t2.id)!.litres;
+    const t2 = need(catalog.tanks.find((t) => t.stationId === station.id && t.code === "T2"));
+    const before = need((await backend.stock(station.id)).find((s) => s.tankId === t2.id)).litres;
     expect(
       await backend.send("ConfirmReceipt", {
         requestId,
@@ -90,7 +95,7 @@ describe("demo backend", () => {
         movementIds: [crypto.randomUUID()],
       }),
     ).toMatchObject(ok);
-    const after = (await backend.stock(station.id)).find((s) => s.tankId === t2.id)!.litres;
+    const after = need((await backend.stock(station.id)).find((s) => s.tankId === t2.id)).litres;
     expect(after - before).toBe(31_990);
     expect((await backend.requests())[0]).toMatchObject({ status: "completed" });
   });
@@ -98,11 +103,11 @@ describe("demo backend", () => {
   it("opens the shift before the current one and closes it", async () => {
     const backend = createDemoBackend({ now: () => NOW });
     await backend.signIn("ST-002", DEMO_PASSWORD);
-    const stationId = catalog.stations[1]!.id;
+    const stationId = need(catalog.stations[1]).id;
     const open = await backend.openShift(stationId);
     // 08:00 on 10 Dec is in the Morning shift; the station went live at the Night shift of 9 Dec.
     expect(open).toMatchObject({ businessDate: "2026-12-09", shift: "night", draft: null });
-    const cash = catalog.paymentMethods[0]!;
+    const cash = need(catalog.paymentMethods[0]);
     const readings = open.context.nozzles.map((n) => ({
       nozzleId: n.id,
       current: n.previous + 100,
