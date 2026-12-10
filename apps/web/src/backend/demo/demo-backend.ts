@@ -14,6 +14,7 @@ import {
   type ShiftWrite,
 } from "@okten/gateway";
 import { emailOf, type NewProfile, type UserStore } from "@okten/gateway";
+import { OfflineError, type Envelope } from "../../offline/outbox";
 import type {
   Backend,
   Catalog,
@@ -511,6 +512,25 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     }
   };
 
+  /** The demo's pretend signal, switched off to try the offline mode. */
+  const demoNetwork = { online: true };
+  async function submit(envelope: Envelope, jobLink?: string): Promise<Outcome> {
+    if (!demoNetwork.online) throw new OfflineError();
+    const credentials: Credentials | null = jobLink
+      ? { kind: "job_link", token: jobLink }
+      : signedIn
+        ? { kind: "session", userId: signedIn.id }
+        : null;
+    if (!credentials)
+      return {
+        status: "refused",
+        commandId: envelope.commandId,
+        code: "unauthenticated",
+        message: "Sign in",
+      };
+    return handle({ ...envelope, deviceId: "demo" }, credentials);
+  }
+
   const rows = (): RequestRow[] =>
     [...store.requests.values()].map(({ request }, i) => ({ ...request, no: 1001 + i })).reverse();
 
@@ -706,23 +726,16 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
           active: u.active,
         }));
     },
-    async send(type, payload, jobLink): Promise<Outcome> {
-      const credentials: Credentials | null = jobLink
-        ? { kind: "job_link", token: jobLink }
-        : signedIn
-          ? { kind: "session", userId: signedIn.id }
-          : null;
-      if (!credentials)
-        return { status: "refused", commandId: null, code: "unauthenticated", message: "Sign in" };
-      return handle(
-        {
-          commandId: crypto.randomUUID(),
-          type,
-          payload,
-          issuedAt: clock.now().toISOString(),
-          deviceId: "demo",
-        },
-        credentials,
+    demoNetwork,
+    currentProfileId: () => signedIn?.id ?? null,
+    async putPhoto() {
+      if (!demoNetwork.online) throw new OfflineError();
+    },
+    submit,
+    send(type, payload, jobLink): Promise<Outcome> {
+      return submit(
+        { commandId: crypto.randomUUID(), type, payload, issuedAt: clock.now().toISOString() },
+        jobLink,
       );
     },
   };

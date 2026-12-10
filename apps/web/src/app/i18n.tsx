@@ -385,6 +385,23 @@ const strings = {
     "This driver has an open job; give it to another driver first",
   ],
   n_job_given_to_driver: ["مهمة نقل جديدة لك", "A carrier job was given to you"],
+  // Release 2: offline phone app (ADR 0013)
+  noSignal: ["لا توجد شبكة", "No signal"],
+  waitingToSend: ["بانتظار الإرسال", "Waiting to send"],
+  waiting: ["بانتظار الإرسال", "Waiting to send"],
+  refusedOnSend: ["رُفض عند الإرسال", "Refused when sent"],
+  sendNow: ["أرسل الآن", "Send now"],
+  dismiss: ["إخفاء", "Dismiss"],
+  simulateNoSignal: ["تجربة بلا شبكة", "Pretend there is no signal"],
+  savedOnPhone: [
+    "حُفظ على الجوال وسيُرسل عند عودة الشبكة",
+    "Saved on this phone; it will be sent when the signal is back",
+  ],
+  needs_signal: ["هذه الخطوة تحتاج إلى شبكة", "This step needs a signal"],
+  shiftClosedWaiting: [
+    "أُغلقت الوردية على هذا الجوال وستُرسل عند عودة الشبكة. تفتح الوردية التالية بعد الإرسال.",
+    "Shift closed on this phone; it will be sent when the signal is back. The next shift opens once it is sent.",
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

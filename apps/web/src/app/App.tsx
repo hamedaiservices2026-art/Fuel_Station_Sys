@@ -15,7 +15,8 @@ import { ShiftsPage } from "../features/shifts/ShiftsPage";
 import { ShiftClosePage } from "../features/shift-close/ShiftClosePage";
 import { RaiseRequestForm } from "../features/station/RaiseRequestForm";
 import { StockPanel } from "../features/station/StockPanel";
-import { useBackend, useCatalog, useMe, useRequests } from "./backend-context";
+import { useBackend, useCatalog, useMe, useOutboxSync, useRequests } from "./backend-context";
+import { OutboxBar } from "../offline/OutboxBar";
 import { LangSwitch, useT } from "./i18n";
 import { SignIn } from "./SignIn";
 
@@ -56,6 +57,7 @@ function Shell({ me }: { me: Profile }) {
   const catalog = useCatalog();
   const requests = useRequests();
   const tabs = TABS[me.role];
+  useOutboxSync();
   const [tab, setTab] = useState(tabs[0] ?? "");
   const station = catalog.data?.stations.find((s) => s.id === me.stationId);
 
@@ -96,6 +98,7 @@ function Shell({ me }: { me: Profile }) {
         <div className="top noprint">
           <h2>{t(tab)}</h2>
           <div className="row">
+            <OutboxBar />
             {backend.mode === "demo" && <span className="pill warn">Demo</span>}
             <NotificationBell />
           </div>

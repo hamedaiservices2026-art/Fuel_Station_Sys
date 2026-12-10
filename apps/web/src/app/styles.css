@@ -596,3 +596,26 @@ select.lang {
 .t.rep th {
   white-space: nowrap;
 }
+
+/* Release 2: the outbox bar (ADR 0013) */
+.outbox {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+}
+.outbox button.pill {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.outbox-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 300px;
+  display: grid;
+  gap: 8px;
+}

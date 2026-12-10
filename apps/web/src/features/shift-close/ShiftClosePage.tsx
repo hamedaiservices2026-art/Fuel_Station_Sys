@@ -5,6 +5,7 @@ import type { Catalog, OpenShift } from "../../backend/types";
 import { useBackend, useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtSar, fmtTime, useName, useT } from "../../app/i18n";
 import { Field, RefusalNote } from "../../app/ui";
+import { shelvePhoto } from "../../offline/photos";
 
 /** The station's next shift to close: readings, dips and takings, previewed by the domain. */
 export function ShiftClosePage({ stationId, catalog }: { stationId: string; catalog: Catalog }) {
@@ -44,7 +45,6 @@ function ShiftForm({
 }) {
   const t = useT();
   const name = useName();
-  const backend = useBackend();
   const command = useCommand();
   const [draft, setDraft] = useState<shiftClose.ShiftDraft>(() => open.draft ?? emptyDraft(open));
   const [attendants, setAttendants] = useState(draft.attendantNames.join("، "));
@@ -155,7 +155,7 @@ function ShiftForm({
                           const file = e.target.files?.[0];
                           if (file)
                             setReading(n.id, {
-                              photoPath: await backend.uploadPhoto("meters", file),
+                              photoPath: shelvePhoto("meters", file),
                             });
                         }}
                       />
@@ -263,6 +263,7 @@ function ShiftForm({
           {t("closesFrom")} <span className="num">{fmtTime(opensAt)}</span>
         </div>
       )}
+      {open.closedWaiting && !message && <div className="note i">{t("shiftClosedWaiting")}</div>}
       {message && <div className="note s">{message}</div>}
       <RefusalNote refusal={command.refusal} />
       <div className="acts">
@@ -274,7 +275,8 @@ function ShiftForm({
               ...payload(),
               draft: withNames(),
             });
-            if (outcome.status === "accepted") setMessage(t("draftSaved"));
+            if (outcome.status !== "refused")
+              setMessage(t(outcome.status === "queued" ? "savedOnPhone" : "draftSaved"));
           }}
         >
           {t("saveDraft")}
@@ -283,6 +285,7 @@ function ShiftForm({
           className="btn acc"
           disabled={
             command.pending ||
+            open.closedWaiting === true ||
             tooEarly ||
             blockers.length > 0 ||
             withNames().attendantNames.length === 0
@@ -293,7 +296,8 @@ function ShiftForm({
               ...withNames(),
               shiftId: context.shiftId,
             });
-            if (outcome.status === "accepted") setMessage(t("shiftClosed"));
+            if (outcome.status !== "refused")
+              setMessage(t(outcome.status === "queued" ? "shiftClosedWaiting" : "shiftClosed"));
           }}
         >
           {t("closeShift")}

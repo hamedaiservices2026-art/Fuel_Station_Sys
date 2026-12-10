@@ -41,7 +41,7 @@ Release 2 changes no business rule of release 1. Everything below is a new actor
 
 ## Part 2: the offline phone app
 
-### The choice to make (question 1 below)
+### The route (question 1, answered by Hamed on 10 Dec 2026: the installable web app, ADR 0013)
 
 ADR 0012 planned an Expo app with PowerSync for release 2. Two facts have changed since:
 
@@ -74,6 +74,9 @@ The recommended route is to **make the existing web app an installable, offline-
 58. **One outbox per signed-in user on a phone.** Signing out with unsent items asks for confirmation and keeps the items until the same user signs in again.
 59. **Order.** The outbox sends in the order the person worked. A refusal holds back only later items for the same request or shift.
 60. **Two phones on one tank.** The gateway decides: the first close that arrives wins and the second is refused with "already closed", shown on the second phone. This is the definition-of-done test from the brief.
+62. **A shift closed offline** shows on the phone as "closed, waiting to send"; the next shift opens once the close has reached the gateway, because its opening readings come from the server.
+63. **A refusal the person sees at once** (the phone had a signal) is shown on the form and not kept in the outbox; only refusals that come back for steps sent later are kept, with a Dismiss button.
+64. **The demo has a "Pretend there is no signal" switch** in the top bar, so the offline mode can be tried without switching the phone to flight mode.
 61. **Push messages** go to installed apps through Web Push, sent by a small `notify` Edge Function when a notification row is written. Push is the last piece of part 2 and is not needed for offline work.
 
 ### Built test-first, in this order
@@ -87,6 +90,6 @@ The recommended route is to **make the existing web app an installable, offline-
 
 ## Questions for Hamed
 
-1. **Phone app route.** Make the web app installable and offline (recommended), or build the Expo app with PowerSync as ADR 0012 planned? Building continues on the recommended route while this is open; driver logins do not depend on it.
+1. ~~Phone app route.~~ Answered: the installable web app (ADR 0013).
 2. **Job links.** Keep them as a fallback for drivers without an account (default), or retire them once drivers have accounts?
 3. **Store accounts.** If Okten still wants store apps later, it should open its own Apple and Google developer accounts (Apple needs a D-U-N-S number) and add Hamed. Proposed in grilling round 3 (Q23) and still open.

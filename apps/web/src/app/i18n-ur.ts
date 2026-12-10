@@ -300,4 +300,16 @@ export const urdu: Record<StringKey, string> = {
   driver_unavailable: "اسی ٹرانسپورٹ کمپنی کا کوئی فعال ڈرائیور چنیں",
   driver_has_open_job: "اس ڈرائیور کا ایک کام کھلا ہے؛ پہلے وہ کسی اور ڈرائیور کو دیں",
   n_job_given_to_driver: "آپ کو ایک نیا ٹرانسپورٹ کام دیا گیا",
+  // Release 2: offline phone app (ADR 0013)
+  noSignal: "سگنل نہیں",
+  waitingToSend: "بھیجنے کے انتظار میں",
+  waiting: "بھیجنے کے انتظار میں",
+  refusedOnSend: "بھیجنے پر رد ہوا",
+  sendNow: "ابھی بھیجیں",
+  dismiss: "ہٹائیں",
+  simulateNoSignal: "بغیر سگنل آزمائیں",
+  savedOnPhone: "فون پر محفوظ ہو گیا؛ سگنل آنے پر بھیج دیا جائے گا",
+  needs_signal: "اس قدم کے لیے سگنل چاہیے",
+  shiftClosedWaiting:
+    "شفٹ اس فون پر بند ہو گئی؛ سگنل آنے پر بھیج دی جائے گی۔ اگلی شفٹ بھیجنے کے بعد کھلے گی۔",
 };

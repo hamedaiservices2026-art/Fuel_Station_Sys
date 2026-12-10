@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fuelRequest } from "@okten/domain";
-import { useBackend, useCommand } from "../../app/backend-context";
+import { useBackend, useCommand, useOutboxSync } from "../../app/backend-context";
 import { fmtLitres, LangSwitch, useName, useT } from "../../app/i18n";
-import { Field, RefusalNote, StatusPill } from "../../app/ui";
+import { Field, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";
 import type { JobView } from "../../backend/types";
+import { OutboxBar } from "../../offline/OutboxBar";
+import { shelvePhoto } from "../../offline/photos";
 
 /**
  * The Driver's page, opened from a Job link with no account (ADR 0005): record loading, check the
@@ -16,10 +18,12 @@ export function JobLinkPage({ token }: { token: string }) {
   const command = useCommand(token);
   const job = useQuery({ queryKey: ["job", token], queryFn: () => backend.jobForLink(token) });
   const [finished, setFinished] = useState(false);
+  useOutboxSync();
 
   const header = (
     <div className="row" style={{ marginBottom: 12 }}>
       <b style={{ letterSpacing: 2 }}>OKTEN · {t("jobLink")}</b>
+      <OutboxBar />
       <LangSwitch />
     </div>
   );
@@ -64,7 +68,6 @@ export function DriverJobSteps({
 }) {
   const t = useT();
   const name = useName();
-  const backend = useBackend();
   const [litres, setLitres] = useState("");
   const [code, setCode] = useState("");
   const [notePath, setNotePath] = useState<string | null>(null);
@@ -73,7 +76,7 @@ export function DriverJobSteps({
 
   const send = async (type: string, payload: object) => {
     const outcome = await command.send(type, { requestId: j.requestId, ...payload });
-    if (outcome.status === "accepted") {
+    if (outcome.status !== "refused") {
       setLitres("");
       setCode("");
       if (type === "RecordDelivered" || type === "RecordNotDelivered") onFinished?.();
@@ -173,7 +176,7 @@ export function DriverJobSteps({
               capture="environment"
               onChange={async (e) => {
                 const file = e.target.files?.[0];
-                if (file) setNotePath(await backend.uploadPhoto("delivery-notes", file));
+                if (file) setNotePath(shelvePhoto("delivery-notes", file));
               }}
             />
           </Field>
@@ -223,6 +226,7 @@ export function DriverJobSteps({
           {t("RecordNotDelivered")}
         </button>
       )}
+      <QueuedNote queued={command.queued} />
       <RefusalNote refusal={command.refusal} />
     </div>
   );

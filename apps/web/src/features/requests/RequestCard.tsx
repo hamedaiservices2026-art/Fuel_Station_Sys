@@ -3,7 +3,7 @@ import { fuelRequest } from "@okten/domain";
 import type { Catalog, Profile, RequestRow } from "../../backend/types";
 import { useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
-import { Field, Num, RefusalNote, StatusPill } from "../../app/ui";
+import { Field, Num, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";
 import { actionsFor } from "./actions";
 import { CapacityWarning } from "./CapacityWarning";
 import { ConfirmReceiptForm } from "./ConfirmReceiptForm";
@@ -72,17 +72,20 @@ export function RequestCard({
 
   const run = async (type: string, payload: object) => {
     const outcome = await command.send(type, { requestId: r.id, ...payload });
-    if (outcome.status === "accepted") setOpen(null);
+    if (outcome.status !== "refused") setOpen(null);
   };
 
   return (
     <div className="card" data-testid={`request-${r.no}`}>
       <div className="row">
         <span className="mut sm">
-          #<Num>{r.no}</Num>
+          #<Num>{r.no || "—"}</Num>
           {r.kind === "external" && ` · ${r.customerName ?? ""}`}
         </span>
-        <StatusPill status={r.status} />
+        <span>
+          {r.waiting && <span className="pill warn">{t("waiting")}</span>}{" "}
+          <StatusPill status={r.status} />
+        </span>
       </div>
       <div className="rq-t">
         {product?.code} · <Num>{fmtLitres(r.requestedLitres)}</Num> {t("litres")}
@@ -188,6 +191,7 @@ export function RequestCard({
           onSubmit={(values) => run(open, toPayload(open, values))}
         />
       )}
+      <QueuedNote queued={command.queued} />
       <RefusalNote refusal={command.refusal} />
     </div>
   );
