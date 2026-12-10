@@ -16,6 +16,7 @@ export class MemoryStore implements Store {
       regionOwners: regionOwnership.RegionOwnerRow[];
       limits?: fuelRequest.RequestLimits;
       calendar?: ledger.DayCalendar;
+      drivers?: fuelRequest.DriverFacts[];
     },
   ) {}
 
@@ -28,6 +29,9 @@ export class MemoryStore implements Store {
   }
   async loadStation(_orgId: string, stationId: string) {
     return this.setup.stations.find((s) => s.id === stationId);
+  }
+  async loadDriver(_orgId: string, profileId: string) {
+    return this.setup.drivers?.find((d) => d.id === profileId);
   }
   async stationOfTank(_orgId: string, tankId: string) {
     return this.setup.stations.find((s) => s.tanks.some((t) => t.id === tankId))?.id;

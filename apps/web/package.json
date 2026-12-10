@@ -15,7 +15,10 @@
     "@okten/domain": "workspace:*",
     "@okten/gateway": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/query-async-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query-persist-client": "^5.108.7",
+    "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "write-excel-file": "^4.1.10"
@@ -27,7 +30,9 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

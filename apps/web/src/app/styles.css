@@ -596,3 +596,56 @@ select.lang {
 .t.rep th {
   white-space: nowrap;
 }
+
+/* Release 2: the outbox bar (ADR 0013) */
+.outbox {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+}
+.outbox button.pill {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.outbox-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 300px;
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  /* Wide tables scroll sideways on a phone instead of squeezing. */
+  table.t {
+    display: block;
+    overflow-x: auto;
+  }
+  .outbox-list {
+    position: fixed;
+    inset-inline: 8px;
+    top: 56px;
+    min-width: 0;
+  }
+}
+
+.outbox label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  .top {
+    flex-wrap: wrap;
+  }
+  .top h2 {
+    font-size: 16px;
+    flex-basis: 100%;
+  }
+}

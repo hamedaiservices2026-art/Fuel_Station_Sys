@@ -21,7 +21,7 @@ supabase/
   functions/commands/  the Command gateway Edge Function (the one write path)
 ```
 
-`apps/mobile` and `powersync/` come in release 2 (see the module map's build order).
+Release 2 makes `apps/web` the phone app too: it installs from the browser ("Add to Home Screen") and works offline with its own outbox ([ADR 0013](docs/adr/0013-the-phone-app-is-the-web-app-installed-with-its-own-outbox.md), [release 2 plan](docs/design/release-2-plan.md)).
 
 ## Run
 
@@ -44,6 +44,15 @@ pnpm --filter @okten/web dev     # http://localhost:5173
 ```
 
 Without settings it runs the demo: data lives in the browser, every seeded account is a button on the sign-in page, and the password is `okten-demo`. To use a Supabase project, copy `apps/web/.env.example` to `apps/web/.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. A Driver's Job link opens `#/j/<token>`.
+
+### Offline checks on a phone
+
+`apps/web/e2e/offline-check.mjs` runs the brief's offline checks on the built app in an emulated iPhone: install manifest and service worker, a request raised without a signal is kept and then sent, and the app opens in flight mode. It uses the Playwright installed on the machine:
+
+```sh
+pnpm --filter @okten/web build
+cd apps/web && node e2e/offline-check.mjs [folder-for-screenshots]
+```
 
 ### Database tests
 

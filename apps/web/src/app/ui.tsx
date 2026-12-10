@@ -54,3 +54,13 @@ export function StatusPill({ status }: { status: string }) {
 export function Num({ children }: { children: ReactNode }) {
   return <span className="num">{children}</span>;
 }
+
+/** A step kept on this phone to send later (ADR 0013). */
+export function QueuedNote({ queued }: { queued: boolean }) {
+  const t = useT();
+  return queued ? (
+    <div className="note i" role="status">
+      {t("savedOnPhone")}
+    </div>
+  ) : null;
+}

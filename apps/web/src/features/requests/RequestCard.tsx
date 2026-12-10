@@ -3,11 +3,15 @@ import { fuelRequest } from "@okten/domain";
 import type { Catalog, Profile, RequestRow } from "../../backend/types";
 import { useCommand } from "../../app/backend-context";
 import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
-import { Field, Num, RefusalNote, StatusPill } from "../../app/ui";
+import { Field, Num, QueuedNote, RefusalNote, StatusPill } from "../../app/ui";
 import { actionsFor } from "./actions";
 import { CapacityWarning } from "./CapacityWarning";
 import { ConfirmReceiptForm } from "./ConfirmReceiptForm";
 import { JobLinkIssuer } from "./JobLinkIssuer";
+import { DriverPickForm } from "../drivers/DriverPickForm";
+
+/** Actions with a form of their own rather than the simple field list. */
+const FORMS = new Set(["ConfirmReceipt", "IssueJobLink", "CarrierAccept", "AssignDriver"]);
 
 type FieldSpec =
   | { name: string; label: string; kind: "text" | "optional" }
@@ -52,11 +56,6 @@ export function RequestCard({
       { name: "carrierId", label: t("carrier"), kind: "select", options: carriers },
     ],
     SwapCarrier: [{ name: "carrierId", label: t("carrier"), kind: "select", options: carriers }],
-    CarrierAccept: [
-      { name: "driverName", label: t("driver"), kind: "text" },
-      { name: "plate", label: t("plate"), kind: "text" },
-      { name: "driverMobile", label: t("mobile"), kind: "text" },
-    ],
     CarrierReject: [{ name: "reason", label: t("reason"), kind: "text" }],
     CloseVariance: [{ name: "reviewNote", label: t("reviewNote"), kind: "text" }],
     SkipQr: [{ name: "plate", label: t("plate"), kind: "text" }],
@@ -73,17 +72,20 @@ export function RequestCard({
 
   const run = async (type: string, payload: object) => {
     const outcome = await command.send(type, { requestId: r.id, ...payload });
-    if (outcome.status === "accepted") setOpen(null);
+    if (outcome.status !== "refused") setOpen(null);
   };
 
   return (
     <div className="card" data-testid={`request-${r.no}`}>
       <div className="row">
         <span className="mut sm">
-          #<Num>{r.no}</Num>
+          #<Num>{r.no || "—"}</Num>
           {r.kind === "external" && ` · ${r.customerName ?? ""}`}
         </span>
-        <StatusPill status={r.status} />
+        <span>
+          {r.waiting && <span className="pill warn">{t("waiting")}</span>}{" "}
+          <StatusPill status={r.status} />
+        </span>
       </div>
       <div className="rq-t">
         {product?.code} · <Num>{fmtLitres(r.requestedLitres)}</Num> {t("litres")}
@@ -146,7 +148,7 @@ export function RequestCard({
       {actions.length > 0 && (
         <div className="acts">
           {actions.map((type) =>
-            specs[type] || type === "ConfirmReceipt" || type === "IssueJobLink" ? (
+            specs[type] || FORMS.has(type) ? (
               <button
                 key={type}
                 className={`btn sm ${open === type ? "" : "gh"}`}
@@ -172,6 +174,14 @@ export function RequestCard({
         <ConfirmReceiptForm request={r} catalog={catalog} onDone={() => setOpen(null)} />
       )}
       {open === "IssueJobLink" && <JobLinkIssuer requestId={r.id} />}
+      {(open === "CarrierAccept" || open === "AssignDriver") && (
+        <DriverPickForm
+          key={open}
+          type={open}
+          pending={command.pending}
+          onSubmit={(payload) => run(open, payload)}
+        />
+      )}
       {open && specs[open] && (
         <SimpleForm
           key={open}
@@ -181,6 +191,7 @@ export function RequestCard({
           onSubmit={(values) => run(open, toPayload(open, values))}
         />
       )}
+      <QueuedNote queued={command.queued} />
       <RefusalNote refusal={command.refusal} />
     </div>
   );

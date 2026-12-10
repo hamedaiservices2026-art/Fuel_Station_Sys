@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { shiftClose, type fuelRequest } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
+import { OfflineError, type Envelope } from "../offline/outbox";
 import type {
   Backend,
   Catalog,
@@ -59,6 +60,7 @@ function toRequest(r: Row): RequestRow {
     job: job
       ? {
           carrierId: String(job.carrier_id),
+          driverId: str(job.driver_id),
           driverName: str(job.driver_name),
           plate: str(job.plate),
           driverMobile: str(job.driver_mobile),
@@ -141,6 +143,13 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     return result.data as T;
   };
 
+  let lastProfileId: string | null = null;
+  // The session is kept on the phone, so the outbox knows whose items are whose before any
+  // network call succeeds (an app opened without a signal).
+  void sb.auth.getSession().then(({ data }) => {
+    lastProfileId ??= data.session?.user.id ?? null;
+  });
+
   async function profile(): Promise<Profile | null> {
     const { data } = await sb.auth.getUser();
     if (!data.user) return null;
@@ -151,6 +160,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
         .eq("id", data.user.id),
     ) as Row[];
     const p = rows[0];
+    lastProfileId = p ? String(p.id) : null;
     return p
       ? {
           id: String(p.id),
@@ -163,13 +173,52 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       : null;
   }
 
+  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+  async function submit(envelope: Envelope, jobLink?: string): Promise<Outcome> {
+    if (offline()) throw new OfflineError();
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+      apikey: anonKey,
+    };
+    if (jobLink) headers["x-job-link"] = jobLink;
+    else {
+      const { data } = await sb.auth.getSession();
+      if (data.session) headers.authorization = `Bearer ${data.session.access_token}`;
+    }
+    let res: Response;
+    try {
+      res = await fetch(`${url}/functions/v1/commands`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ ...envelope, deviceId: "web" }),
+      });
+    } catch {
+      throw new OfflineError();
+    }
+    // A gateway that is down or overloaded is retried later, like a lost signal.
+    if ([502, 503, 504].includes(res.status)) throw new OfflineError(`gateway ${res.status}`);
+    return (await res.json()) as Outcome;
+  }
+
   return {
     mode: "supabase",
+    submit,
+    currentProfileId: () => lastProfileId,
+    async putPhoto(path, file) {
+      if (offline()) throw new OfflineError();
+      const { error } = await sb.storage.from("photos").upload(path, file);
+      if (!error) return;
+      const status = String((error as { statusCode?: string | number }).statusCode ?? "");
+      if (status === "409" || /exists/i.test(error.message)) return;
+      if (error.name === "StorageUnknownError" || offline()) throw new OfflineError();
+      throw error;
+    },
     async signIn(code, password) {
       const { error } = await sb.auth.signInWithPassword({ email: emailOf(code), password });
       return error ? null : profile();
     },
     async signOut() {
+      lastProfileId = null;
       await sb.auth.signOut();
     },
     me: profile,
@@ -338,28 +387,11 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       must(await sb.storage.from("photos").upload(path, file));
       return path;
     },
-    async send(type, payload, jobLink): Promise<Outcome> {
-      const headers: Record<string, string> = {
-        "content-type": "application/json",
-        apikey: anonKey,
-      };
-      if (jobLink) headers["x-job-link"] = jobLink;
-      else {
-        const { data } = await sb.auth.getSession();
-        if (data.session) headers.authorization = `Bearer ${data.session.access_token}`;
-      }
-      const res = await fetch(`${url}/functions/v1/commands`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          commandId: crypto.randomUUID(),
-          type,
-          payload,
-          issuedAt: new Date().toISOString(),
-          deviceId: "web",
-        }),
-      });
-      return (await res.json()) as Outcome;
+    send(type, payload, jobLink): Promise<Outcome> {
+      return submit(
+        { commandId: crypto.randomUUID(), type, payload, issuedAt: new Date().toISOString() },
+        jobLink,
+      );
     },
     async settings(): Promise<SettingsData> {
       const kinds = Object.keys(SETTING_TABLES) as SettingKind[];
@@ -559,6 +591,23 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
         await sb.from("station_go_live").select("at").eq("station_id", stationId),
       ) as Row[];
       return rows[0] ? new Date(String(rows[0].at)) : null;
+    },
+    async drivers() {
+      // Row-level security lets a dispatcher read only their own carrier's drivers.
+      const rows = must(
+        await sb
+          .from("profiles")
+          .select("id, code, full_name, phone, active")
+          .eq("role", "driver")
+          .order("full_name"),
+      ) as Row[];
+      return rows.map((r) => ({
+        id: String(r.id),
+        code: String(r.code),
+        fullName: String(r.full_name),
+        phone: str(r.phone),
+        active: Boolean(r.active),
+      }));
     },
   };
 }

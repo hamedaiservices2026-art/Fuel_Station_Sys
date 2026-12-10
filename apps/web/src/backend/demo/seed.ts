@@ -133,6 +133,9 @@ export const profiles: (Profile & { canChangeDeliveryStation: boolean })[] = [
   ["ST-003", "Supervisor OKT-003", "station_supervisor", s3, null, false],
   ["CAR-A", "Dispatcher Carrier A", "dispatcher", null, uid("0004", 1), false],
   ["CAR-B", "Dispatcher Carrier B", "dispatcher", null, uid("0004", 2), false],
+  ["DRV-A1", "Saleh (Carrier A)", "driver", null, uid("0004", 1), false],
+  ["DRV-A2", "Fahad (Carrier A)", "driver", null, uid("0004", 1), false],
+  ["DRV-B1", "Badr (Carrier B)", "driver", null, uid("0004", 2), false],
 ].map(([code, fullName, role, stationId, carrierId, can], i) => ({
   id: uid("0007", i + 1),
   code: code as string,
@@ -142,6 +145,13 @@ export const profiles: (Profile & { canChangeDeliveryStation: boolean })[] = [
   carrierId: carrierId as string | null,
   canChangeDeliveryStation: can as boolean,
 }));
+
+/** Seeded drivers' mobile numbers, by code. */
+export const driverPhones: Record<string, string> = {
+  "DRV-A1": "0501111111",
+  "DRV-A2": "0502222222",
+  "DRV-B1": "0503333333",
+};
 
 export const regionOwners: regionOwnership.RegionOwnerRow[] = [
   {

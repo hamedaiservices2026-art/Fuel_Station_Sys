@@ -4,7 +4,7 @@ import { stationFacts } from "../requests/CapacityWarning";
 import type { Catalog } from "../../backend/types";
 import { useCommand, useStock } from "../../app/backend-context";
 import { useName, useT } from "../../app/i18n";
-import { RefusalNote } from "../../app/ui";
+import { QueuedNote, RefusalNote } from "../../app/ui";
 
 /**
  * One form for every product the station has tanks for; the system splits it into one request per
@@ -74,7 +74,7 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
               };
             }),
           });
-          if (outcome.status === "accepted") {
+          if (outcome.status !== "refused") {
             setLines({});
             setNotes("");
             setSent(true);
@@ -139,6 +139,7 @@ export function RaiseRequestForm({ stationId, catalog }: { stationId: string; ca
           </div>
         )}
         {sent && !command.refusal && <div className="note s">{t("done")}</div>}
+        <QueuedNote queued={command.queued} />
         <RefusalNote refusal={command.refusal} />
       </form>
     </div>

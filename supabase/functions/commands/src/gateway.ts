@@ -20,6 +20,7 @@ import { refused } from "./outcome";
 import { handleShiftCommand } from "./shift-commands";
 import { handleFollowUpCommand, handleJobLinkCommand } from "./follow-up-commands";
 import { handleUserCommand, userCommandTypes } from "./user-commands";
+import { driverCommandTypes, handleDriverCommand } from "./driver-commands";
 
 type RequestEvent = fuelRequest.RequestEvent;
 type FuelRequest = fuelRequest.FuelRequest;
@@ -79,6 +80,10 @@ export function createGateway({ store, shifts, jobLinks, users, actors, clock }:
       if (!users) return refuse("unknown_command", `Unknown command ${envelope.type}`);
       return handleUserCommand(envelope, resolved, base, refuse, { store, users });
     }
+    if (driverCommandTypes.has(envelope.type)) {
+      if (!users) return refuse("unknown_command", `Unknown command ${envelope.type}`);
+      return handleDriverCommand(envelope, resolved, base, refuse, { store, users });
+    }
     if (!(envelope.type in requestCommandPayloads)) {
       return refuse("unknown_command", `Unknown command ${envelope.type}`);
     }
@@ -102,12 +107,15 @@ export function createGateway({ store, shifts, jobLinks, users, actors, clock }:
       const facts = await store.loadStation(resolved.orgId, stationId);
       if (facts) stations.set(stationId, facts);
     }
+    const driverId = "driverId" in command ? command.driverId : null;
+    const driver = driverId ? await store.loadDriver(resolved.orgId, driverId) : undefined;
     const now = clock.now();
     const ctx: fuelRequest.RequestContext = {
       actor: resolved.actor,
       now,
       limits: await store.loadRequestLimits(resolved.orgId),
       station: (id) => stations.get(id),
+      driver: (id) => (driver?.id === id ? driver : undefined),
       regionOwners: await store.loadRegionOwners(resolved.orgId),
     };
 
@@ -215,6 +223,13 @@ function notificationsFor(
         break;
       case "CarrierSwapped":
         to("job_assigned", { kind: "carrier", carrierId: event.carrierId });
+        break;
+      case "CarrierAccepted":
+        if (event.driverId)
+          to("job_given_to_driver", { kind: "profile", profileId: event.driverId });
+        break;
+      case "DriverAssigned":
+        to("job_given_to_driver", { kind: "profile", profileId: event.driverId });
         break;
       case "CarrierRejected":
         if (owner) to("carrier_rejected", { kind: "profile", profileId: owner });

@@ -49,7 +49,7 @@ export function ConfirmReceiptForm({
           dipAfterAt: new Date().toISOString(),
           movementIds: filled.map(() => crypto.randomUUID()),
         });
-        if (outcome.status === "accepted") onDone();
+        if (outcome.status !== "refused") onDone();
       }}
     >
       {tanks.map((k) => (

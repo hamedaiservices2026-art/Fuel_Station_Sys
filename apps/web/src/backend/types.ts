@@ -1,7 +1,18 @@
 import type { fuelRequest, shiftClose } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
+import type { Envelope } from "../offline/outbox";
 
-export type Role = "management" | "movement_supervisor" | "station_supervisor" | "dispatcher";
+export type Role =
+  "management" | "movement_supervisor" | "station_supervisor" | "dispatcher" | "driver";
+
+/** A driver account of the dispatcher's carrier (release 2). */
+export interface DriverRow {
+  id: string;
+  code: string;
+  fullName: string;
+  phone: string | null;
+  active: boolean;
+}
 
 export interface Profile {
   id: string;
@@ -60,7 +71,11 @@ export interface Catalog {
 }
 
 /** A fuel request as the screens show it: the domain's shape plus its short number. */
-export type RequestRow = fuelRequest.FuelRequest & { no: number };
+export type RequestRow = fuelRequest.FuelRequest & {
+  no: number;
+  /** Changed on this phone and not sent yet (ADR 0013). */
+  waiting?: boolean;
+};
 
 /** What the open shift starts from, so the screen can preview the close with the domain. */
 export interface OpenShift {
@@ -69,6 +84,8 @@ export interface OpenShift {
   context: shiftClose.ShiftContext;
   /** What the station saved so far, if anything. */
   draft: shiftClose.ShiftDraft | null;
+  /** Closed on this phone, waiting for a signal to send (ADR 0013). */
+  closedWaiting?: boolean;
 }
 
 /** What a Driver's Job link shows: the one job, without an account. */
@@ -225,6 +242,17 @@ export interface Backend {
   /** Upload a photo (meter, delivery note) and return its storage path. */
   uploadPhoto(folder: string, file: File): Promise<string>;
   send(type: string, payload: unknown, jobLink?: string): Promise<Outcome>;
+  /**
+   * Send one envelope made on the phone (ids chosen there, ADR 0013). Throws OfflineError when the
+   * gateway cannot be reached, so the outbox keeps it for later.
+   */
+  submit(envelope: Envelope, jobLink?: string): Promise<Outcome>;
+  /** Upload a photo to a path chosen on the phone; an existing file there counts as done. */
+  putPhoto(path: string, file: Blob, jobLink?: string): Promise<void>;
+  /** The signed-in profile's id as last seen, without a network call; null when signed out. */
+  currentProfileId(): string | null;
+  /** Demo only: pretend the phone has no signal, to try the offline mode. */
+  demoNetwork?: { online: boolean };
   /** Management's settings, read in full. */
   settings(): Promise<SettingsData>;
   /**
@@ -244,4 +272,6 @@ export interface Backend {
   markRead(ids: string[]): Promise<void>;
   /** When the station went live, or null before its opening figures are in. */
   goLiveAt(stationId: string): Promise<Date | null>;
+  /** The signed-in dispatcher's drivers, retired ones included (row-level security). */
+  drivers(): Promise<DriverRow[]>;
 }

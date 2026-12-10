@@ -116,6 +116,7 @@ export const ALLOWED_FROM: Record<
   SwapCarrier: ["assigned", "accepted"],
   CarrierAccept: ["assigned"],
   CarrierReject: ["assigned"],
+  AssignDriver: ["accepted"],
   RecordLoaded: ["accepted"],
   CheckQr: ["in_transit"],
   SkipQr: ["in_transit"],
@@ -136,10 +137,23 @@ const isOwner = (actor: Actor, r: FuelRequest) =>
   (actor.kind === "movement_supervisor" && actor.profileId === r.ownerId) ||
   actor.kind === "management";
 
-/** The Dispatcher of the job's Carrier, or the Driver holding this request's Job link. */
+/** The Dispatcher of the job's Carrier, or the job's Driver (by Job link or by account). */
 const isCarrierSide = (actor: Actor, r: FuelRequest) =>
   (actor.kind === "dispatcher" && actor.carrierId === r.job?.carrierId) ||
-  (actor.kind === "driver" && actor.requestId === r.id);
+  (actor.kind === "driver" &&
+    (actor.via === "link"
+      ? actor.requestId === r.id
+      : actor.carrierId === r.job?.carrierId && actor.profileId === r.job.driverId));
+
+const isJobDispatcher = (actor: Actor, r: FuelRequest) =>
+  actor.kind === "dispatcher" && actor.carrierId === r.job?.carrierId;
+
+/** An active driver account of the job's carrier. */
+function availableDriver(r: FuelRequest, driverId: string, ctx: RequestContext) {
+  const driver = ctx.driver(driverId);
+  if (!driver || !driver.active || driver.carrierId !== r.job?.carrierId) return null;
+  return driver;
+}
 
 const isStationOf = (actor: Actor, stationId: string | null) =>
   actor.kind === "station_supervisor" && stationId !== null && actor.stationId === stationId;
@@ -216,18 +230,22 @@ export function decide(
         dueAt: new Date(ctx.now.getTime() + ctx.limits.dueHours * HOUR),
       });
     case "CarrierAccept":
-      if (ctx.actor.kind !== "dispatcher" || !isCarrierSide(ctx.actor, r)) {
-        return refuse("not_permitted", "Only the assigned carrier's dispatcher accepts");
-      }
-      if (blank(command.driverName) || blank(command.plate) || blank(command.driverMobile)) {
-        return refuse("invalid_input", "Driver name, plate and mobile are required");
-      }
+      return carrierAccept(r, command, ctx);
+    case "AssignDriver": {
+      if (!isJobDispatcher(ctx.actor, r))
+        return refuse("not_permitted", "Only the job's dispatcher changes its driver");
+      if (blank(command.plate)) return refuse("invalid_input", "The truck plate is required");
+      const driver = availableDriver(r, command.driverId, ctx);
+      if (!driver)
+        return refuse("driver_unavailable", "Pick an active driver of this job's carrier");
       return emit(r, ctx, {
-        type: "CarrierAccepted",
-        driverName: command.driverName.trim(),
+        type: "DriverAssigned",
+        driverId: driver.id,
+        driverName: driver.fullName,
+        driverMobile: driver.mobile,
         plate: command.plate.trim(),
-        driverMobile: command.driverMobile.trim(),
       });
+    }
     case "CarrierReject":
       if (ctx.actor.kind !== "dispatcher" || !isCarrierSide(ctx.actor, r)) {
         return refuse("not_permitted", "Only the assigned carrier's dispatcher rejects");
@@ -303,6 +321,37 @@ type EventBody = RequestEvent extends infer E
 
 function emit(r: FuelRequest, ctx: RequestContext, body: EventBody): Decision {
   return ok([{ ...body, requestId: r.id, at: ctx.now, by: ctx.actor } as RequestEvent]);
+}
+
+function carrierAccept(
+  r: FuelRequest,
+  command: Cmd<"CarrierAccept">,
+  ctx: RequestContext,
+): Decision {
+  if (!isJobDispatcher(ctx.actor, r))
+    return refuse("not_permitted", "Only the assigned carrier's dispatcher accepts");
+  if (blank(command.plate)) return refuse("invalid_input", "The truck plate is required");
+  const plate = command.plate.trim();
+  if (command.driverId) {
+    const driver = availableDriver(r, command.driverId, ctx);
+    if (!driver) return refuse("driver_unavailable", "Pick an active driver of this job's carrier");
+    return emit(r, ctx, {
+      type: "CarrierAccepted",
+      driverId: driver.id,
+      driverName: driver.fullName,
+      driverMobile: driver.mobile,
+      plate,
+    });
+  }
+  if (blank(command.driverName) || blank(command.driverMobile))
+    return refuse("invalid_input", "Driver name, plate and mobile are required");
+  return emit(r, ctx, {
+    type: "CarrierAccepted",
+    driverId: null,
+    driverName: (command.driverName as string).trim(),
+    driverMobile: (command.driverMobile as string).trim(),
+    plate,
+  });
 }
 
 function take(r: FuelRequest, ctx: RequestContext): Decision {

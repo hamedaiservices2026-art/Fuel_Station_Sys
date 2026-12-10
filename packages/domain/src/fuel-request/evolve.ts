@@ -24,6 +24,7 @@ const blank = (requestId: string): FuelRequest => ({
 
 const newJob = (carrierId: string) => ({
   carrierId,
+  driverId: null,
   driverName: null,
   plate: null,
   driverMobile: null,
@@ -95,11 +96,23 @@ export function evolve(request: FuelRequest | null, event: RequestEvent): FuelRe
         ...r,
         job: job && {
           ...job,
+          driverId: event.driverId ?? null,
           driverName: event.driverName,
           plate: event.plate,
           driverMobile: event.driverMobile,
         },
         status: "accepted",
+      };
+    case "DriverAssigned":
+      return {
+        ...r,
+        job: job && {
+          ...job,
+          driverId: event.driverId,
+          driverName: event.driverName,
+          plate: event.plate,
+          driverMobile: event.driverMobile,
+        },
       };
     case "CarrierRejected":
       return {

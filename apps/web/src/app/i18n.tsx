@@ -359,6 +359,53 @@ const strings = {
   openRequests: ["طلبات مفتوحة", "Open requests"],
   lowStock: ["مخزون منخفض", "Low stock"],
   litresSold: ["اللترات المباعة", "Litres sold"],
+  // Release 2: driver accounts
+  tabDrivers: ["السائقون", "Drivers"],
+  tabMyJobs: ["مهامي", "My jobs"],
+  addDriver: ["إضافة سائق", "Add driver"],
+  driverCodeHint: [
+    "يُقترح رقم جوال السائق رمزًا للدخول لأنه يحفظه.",
+    "The driver's mobile number is suggested as the sign-in code, since they know it by heart.",
+  ],
+  typedDriver: [
+    "سائق بلا حساب (اكتب الاسم والجوال)",
+    "Driver without an account (type name and mobile)",
+  ],
+  AssignDriver: ["تغيير السائق", "Change driver"],
+  RetireDriver: ["إيقاف السائق", "Retire driver"],
+  ResetDriverPassword: ["تغيير كلمة المرور", "Reset password"],
+  retired: ["موقوف", "Retired"],
+  noOpenJobs: ["لا توجد مهام مفتوحة", "No open jobs"],
+  driver_unavailable: [
+    "اختر سائقًا نشطًا من شركة النقل نفسها",
+    "Pick an active driver of this job's carrier",
+  ],
+  driver_has_open_job: [
+    "لدى السائق مهمة مفتوحة؛ أعطها لسائق آخر أولًا",
+    "This driver has an open job; give it to another driver first",
+  ],
+  n_job_given_to_driver: ["مهمة نقل جديدة لك", "A carrier job was given to you"],
+  // Release 2: offline phone app (ADR 0013)
+  noSignal: ["لا توجد شبكة", "No signal"],
+  waitingToSend: ["بانتظار الإرسال", "Waiting to send"],
+  waiting: ["بانتظار الإرسال", "Waiting to send"],
+  refusedOnSend: ["رُفض عند الإرسال", "Refused when sent"],
+  sendNow: ["أرسل الآن", "Send now"],
+  dismiss: ["إخفاء", "Dismiss"],
+  simulateNoSignal: ["تجربة بلا شبكة", "Pretend there is no signal"],
+  savedOnPhone: [
+    "حُفظ على الجوال وسيُرسل عند عودة الشبكة",
+    "Saved on this phone; it will be sent when the signal is back",
+  ],
+  needs_signal: ["هذه الخطوة تحتاج إلى شبكة", "This step needs a signal"],
+  shiftClosedWaiting: [
+    "أُغلقت الوردية على هذا الجوال وستُرسل عند عودة الشبكة. تفتح الوردية التالية بعد الإرسال.",
+    "Shift closed on this phone; it will be sent when the signal is back. The next shift opens once it is sent.",
+  ],
+  signOutUnsent: [
+    "لديك خطوات لم تُرسل بعد. ستبقى على هذا الجوال وتُرسل عند دخولك مرة أخرى. هل تريد الخروج؟",
+    "You have steps not sent yet. They stay on this phone and are sent when you sign in again. Sign out?",
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

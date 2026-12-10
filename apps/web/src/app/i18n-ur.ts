@@ -285,4 +285,33 @@ export const urdu: Record<StringKey, string> = {
   openRequests: "کھلی درخواستیں",
   lowStock: "کم اسٹاک",
   litresSold: "فروخت شدہ لیٹر",
+  // Release 2: driver accounts
+  tabDrivers: "ڈرائیور",
+  tabMyJobs: "میرے کام",
+  addDriver: "ڈرائیور شامل کریں",
+  driverCodeHint:
+    "ڈرائیور کا موبائل نمبر سائن اِن کوڈ کے طور پر تجویز کیا جاتا ہے، کیونکہ وہ اسے یاد رکھتا ہے۔",
+  typedDriver: "بغیر اکاؤنٹ کا ڈرائیور (نام اور موبائل لکھیں)",
+  AssignDriver: "ڈرائیور بدلیں",
+  RetireDriver: "ڈرائیور کو بند کریں",
+  ResetDriverPassword: "پاس ورڈ بدلیں",
+  retired: "بند",
+  noOpenJobs: "کوئی کھلا کام نہیں",
+  driver_unavailable: "اسی ٹرانسپورٹ کمپنی کا کوئی فعال ڈرائیور چنیں",
+  driver_has_open_job: "اس ڈرائیور کا ایک کام کھلا ہے؛ پہلے وہ کسی اور ڈرائیور کو دیں",
+  n_job_given_to_driver: "آپ کو ایک نیا ٹرانسپورٹ کام دیا گیا",
+  // Release 2: offline phone app (ADR 0013)
+  noSignal: "سگنل نہیں",
+  waitingToSend: "بھیجنے کے انتظار میں",
+  waiting: "بھیجنے کے انتظار میں",
+  refusedOnSend: "بھیجنے پر رد ہوا",
+  sendNow: "ابھی بھیجیں",
+  dismiss: "ہٹائیں",
+  simulateNoSignal: "بغیر سگنل آزمائیں",
+  savedOnPhone: "فون پر محفوظ ہو گیا؛ سگنل آنے پر بھیج دیا جائے گا",
+  needs_signal: "اس قدم کے لیے سگنل چاہیے",
+  shiftClosedWaiting:
+    "شفٹ اس فون پر بند ہو گئی؛ سگنل آنے پر بھیج دی جائے گی۔ اگلی شفٹ بھیجنے کے بعد کھلے گی۔",
+  signOutUnsent:
+    "آپ کے کچھ قدم ابھی نہیں بھیجے گئے۔ وہ اسی فون پر رہیں گے اور دوبارہ سائن اِن پر بھیجے جائیں گے۔ سائن آؤٹ کریں؟",
 };

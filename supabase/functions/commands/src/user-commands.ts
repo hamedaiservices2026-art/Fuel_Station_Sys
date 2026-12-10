@@ -13,7 +13,7 @@ export interface NewProfile {
   id: string;
   code: string;
   fullName: string;
-  role: "management" | "movement_supervisor" | "station_supervisor" | "dispatcher";
+  role: "management" | "movement_supervisor" | "station_supervisor" | "dispatcher" | "driver";
   stationId: string | null;
   carrierId: string | null;
   phone: string | null;
@@ -32,6 +32,15 @@ export interface UserStore {
   setPassword(userId: string, password: string): Promise<void>;
   commitProfile(write: CommandBase & { profile: NewProfile }): Promise<"committed" | "conflict">;
   logCommand(write: CommandBase): Promise<"committed" | "conflict">;
+  /** A driver account's carrier and state; null when the profile is not a driver. */
+  driverOf(
+    orgId: string,
+    profileId: string,
+  ): Promise<{ carrierId: string; active: boolean } | null>;
+  /** Whether a driver has a carrier job that has not ended. */
+  hasOpenJob(orgId: string, profileId: string): Promise<boolean>;
+  /** Switch a profile off (its sign-in stops working) and log the command. */
+  retire(write: CommandBase & { profileId: string }): Promise<"committed" | "conflict">;
 }
 
 export const userCommandTypes = new Set(Object.keys(userPayloads));
@@ -109,22 +118,49 @@ export async function handleUserCommand(
   );
 }
 
+type SeedProfile = { id: string; code: string; role?: string; carrierId?: string | null };
+
 /** In-memory accounts for tests and the demo. */
 export class MemoryUserStore implements UserStore {
-  profiles: (NewProfile | { id: string; code: string })[];
+  profiles: (NewProfile | SeedProfile)[];
   accounts = new Map<string, string>();
   passwords = new Map<string, string>();
+  retired = new Set<string>();
   logged = new Set<string>();
 
   constructor(
     private readonly setup: {
       stations: string[];
       carriers: string[];
-      profiles: { id: string; code: string }[];
+      profiles: SeedProfile[];
     },
     private readonly outcomes?: Map<string, Outcome>,
+    /** Open carrier jobs are read from here, when given. */
+    private readonly requests?: {
+      requests: Map<
+        string,
+        { request: { status: string; job: { driverId: string | null } | null } }
+      >;
+    },
   ) {
     this.profiles = [...setup.profiles];
+  }
+
+  async driverOf(_orgId: string, profileId: string) {
+    const p = this.profiles.find((x) => x.id === profileId);
+    if (!p || p.role !== "driver" || !p.carrierId) return null;
+    return { carrierId: p.carrierId, active: !this.retired.has(profileId) };
+  }
+  async hasOpenJob(_orgId: string, profileId: string) {
+    const ended = ["completed", "variance", "cancelled", "rejected", "not_delivered", "delivered"];
+    return [...(this.requests?.requests.values() ?? [])].some(
+      ({ request }) => request.job?.driverId === profileId && !ended.includes(request.status),
+    );
+  }
+  async retire(write: CommandBase & { profileId: string }) {
+    const result = await this.logCommand(write);
+    if (result === "committed") this.retired.add(write.profileId);
+    return result;
   }
 
   async codeTaken(_orgId: string, code: string) {

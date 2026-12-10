@@ -92,4 +92,26 @@ export class PostgresUserStore implements UserStore {
   logCommand(write: CommandBase) {
     return logAndRun(this.db, write, async () => {});
   }
+  async driverOf(orgId: string, profileId: string) {
+    const { rows } = await this.db.query<{ carrierId: string; active: boolean }>(
+      `select carrier_id as "carrierId", active from profiles
+       where org_id = $1 and id = $2 and role = 'driver'`,
+      [orgId, profileId],
+    );
+    return rows[0] ?? null;
+  }
+  hasOpenJob(orgId: string, profileId: string) {
+    return this.exists(
+      `select 1 from carrier_jobs where org_id = $1 and driver_id = $2
+         and ended_at is null and delivered_at is null`,
+      [orgId, profileId],
+    );
+  }
+  retire(write: CommandBase & { profileId: string }) {
+    return logAndRun(this.db, write, async (tx) => {
+      await tx.query("update profiles set active = false, updated_at = now() where id = $1", [
+        write.profileId,
+      ]);
+    });
+  }
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../backend/types";
+import { DriversPanel } from "../features/drivers/DriversPanel";
+import { MyJobs } from "../features/drivers/MyJobs";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";
 import { NotificationBell } from "../features/notifications/NotificationBell";
 import { Dashboard } from "../features/reports/Dashboard";
@@ -13,7 +15,15 @@ import { ShiftsPage } from "../features/shifts/ShiftsPage";
 import { ShiftClosePage } from "../features/shift-close/ShiftClosePage";
 import { RaiseRequestForm } from "../features/station/RaiseRequestForm";
 import { StockPanel } from "../features/station/StockPanel";
-import { useBackend, useCatalog, useMe, useRequests } from "./backend-context";
+import {
+  outboxOf,
+  useBackend,
+  useCatalog,
+  useMe,
+  useOutboxSync,
+  useRequests,
+} from "./backend-context";
+import { OutboxBar } from "../offline/OutboxBar";
 import { LangSwitch, useT } from "./i18n";
 import { SignIn } from "./SignIn";
 
@@ -43,7 +53,8 @@ const TABS: Record<Profile["role"], string[]> = {
   station_supervisor: ["tabStation", "tabShift", "tabShifts", "tabReports"],
   movement_supervisor: ["tabRequests", "tabShifts", "tabReports"],
   management: ["tabDashboard", "tabRequests", "tabShifts", "tabReports", "tabSettings"],
-  dispatcher: ["tabJobs"],
+  dispatcher: ["tabJobs", "tabDrivers"],
+  driver: ["tabMyJobs"],
 };
 
 function Shell({ me }: { me: Profile }) {
@@ -53,6 +64,7 @@ function Shell({ me }: { me: Profile }) {
   const catalog = useCatalog();
   const requests = useRequests();
   const tabs = TABS[me.role];
+  useOutboxSync();
   const [tab, setTab] = useState(tabs[0] ?? "");
   const station = catalog.data?.stations.find((s) => s.id === me.stationId);
 
@@ -80,6 +92,9 @@ function Shell({ me }: { me: Profile }) {
           <button
             className="btn acc sm"
             onClick={async () => {
+              // Default 58: unsent steps stay on the phone until the same person signs in again.
+              const mine = (await outboxOf(backend).items()).filter((i) => i.owner === me.id);
+              if (mine.length > 0 && !window.confirm(t("signOutUnsent"))) return;
               await backend.signOut();
               client.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
               client.setQueryData(["me"], null);
@@ -93,6 +108,7 @@ function Shell({ me }: { me: Profile }) {
         <div className="top noprint">
           <h2>{t(tab)}</h2>
           <div className="row">
+            <OutboxBar />
             {backend.mode === "demo" && <span className="pill warn">Demo</span>}
             <NotificationBell />
           </div>
@@ -100,8 +116,12 @@ function Shell({ me }: { me: Profile }) {
         <main>
           {tab === "tabSettings" ? (
             <SettingsPage />
+          ) : tab === "tabDrivers" ? (
+            <DriversPanel />
           ) : !catalog.data || !requests.data ? (
             <p className="mut">{t("loading")}</p>
+          ) : tab === "tabMyJobs" ? (
+            <MyJobs requests={requests.data} catalog={catalog.data} />
           ) : tab === "tabDashboard" ? (
             <Dashboard catalog={catalog.data} requests={requests.data} />
           ) : tab === "tabReports" ? (
