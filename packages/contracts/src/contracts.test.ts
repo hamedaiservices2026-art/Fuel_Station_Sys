@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandEnvelope, requestCommandPayloads } from "./index";
+import { commandEnvelope, requestCommandPayloads, userPayloads } from "./index";
 
 describe("commandEnvelope", () => {
   it("reads issuedAt as a Date and defaults deviceId to null", () => {
@@ -34,5 +34,24 @@ describe("request command payloads", () => {
     expect(requestCommandPayloads.Reject.safeParse({ requestId, reason: "  " }).success).toBe(
       false,
     );
+  });
+});
+
+describe("user commands", () => {
+  const user = {
+    code: "ST-004",
+    fullName: "Saad",
+    role: "station_supervisor",
+    stationId: "00000000-0000-0000-0003-000000000001",
+    carrierId: null,
+    phone: null,
+    password: "long-enough",
+  };
+  it("accepts a new account", () => {
+    expect(userPayloads.CreateUser.safeParse(user).success).toBe(true);
+  });
+  it("refuses a short password and a code with spaces", () => {
+    expect(userPayloads.CreateUser.safeParse({ ...user, password: "short" }).success).toBe(false);
+    expect(userPayloads.CreateUser.safeParse({ ...user, code: "ST 4" }).success).toBe(false);
   });
 });

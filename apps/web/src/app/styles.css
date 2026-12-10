@@ -514,3 +514,10 @@ td.neg,
     display: none;
   }
 }
+
+/* Language picker: compact, in the sidebar, sign-in and job link headers. */
+select.lang {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 12px;
+}

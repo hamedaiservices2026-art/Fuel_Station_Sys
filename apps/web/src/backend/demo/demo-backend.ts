@@ -12,15 +12,25 @@ import {
   type ShiftStore,
   type ShiftWrite,
 } from "@okten/gateway";
-import type { Backend, JobView, OpenShift, Profile, RequestRow } from "../types";
+import { emailOf, type NewProfile, type UserStore } from "@okten/gateway";
+import type {
+  Backend,
+  Catalog,
+  JobView,
+  OpenShift,
+  Profile,
+  RequestRow,
+  SettingsData,
+} from "../types";
 import {
-  catalog,
+  catalog as seedCatalog,
   DEMO_PASSWORD,
   openingDip,
   openingReading,
-  prices,
-  profiles,
-  regionOwners,
+  prices as seedPrices,
+  profiles as seedProfiles,
+  regionOwners as seedRegionOwners,
+  regionRows,
 } from "./seed";
 
 const ORG = "00000000-0000-0000-0000-000000000001";
@@ -36,19 +46,108 @@ type ClosedShift = Pick<ShiftWrite, "stationId" | "businessDate" | "shift" | "co
  * at the start of the shift before the current one, so there is a shift ready to close.
  */
 export function createDemoBackend(clock: { now(): Date } = { now: () => new Date() }): Backend {
-  const store = new MemoryStore({
-    stations: catalog.stations.map((s) => ({
+  // Settings, editable in the demo: every list the app reads is rebuilt from these after a save.
+  const settings: SettingsData = {
+    regions: structuredClone(regionRows),
+    terminals: seedCatalog.terminals.map((t) => ({ ...t, active: true })),
+    stations: seedCatalog.stations.map((s) => ({
+      code: s.code,
+      nameAr: s.nameAr,
+      nameEn: s.nameEn,
       id: s.id,
       regionId: s.regionId,
-      qrCode: s.qrCode,
       terminalId: s.terminalId,
-      tanks: catalog.tanks
-        .filter((t) => t.stationId === s.id)
-        .map((t) => ({ id: t.id, productId: t.productId, capacityLitres: t.capacityLitres })),
+      qrCode: s.qrCode,
+      city: null,
+      morningStart: s.morningStart,
+      nightStart: s.nightStart,
+      active: true,
     })),
-    regionOwners,
-    calendar: CALENDAR,
-  });
+    products: structuredClone(seedCatalog.products),
+    prices: seedPrices.map((p) => ({
+      id: crypto.randomUUID(),
+      productId: p.productId,
+      priceHalalas: p.priceHalalas,
+      validFrom: p.validFrom.toISOString(),
+    })),
+    tanks: seedCatalog.tanks.map((t) => ({ ...t, active: true })),
+    nozzles: seedCatalog.nozzles.map((n) => ({ ...n, serialNo: null, active: true })),
+    carriers: seedCatalog.carriers.map((c) => ({ ...c, phone: null, active: true })),
+    paymentMethods: seedCatalog.paymentMethods.map((m, i) => ({ ...m, sort: i, active: true })),
+    regionOwners: seedRegionOwners.map((o) => ({ ...o, id: crypto.randomUUID() })),
+    users: seedProfiles.map((p) => ({ ...p, phone: null, active: true })),
+  };
+  const catalog: Catalog = structuredClone(seedCatalog);
+  const prices: typeof seedPrices = [];
+  const profiles: (Profile & { canChangeDeliveryStation: boolean })[] = [];
+  const regionOwners: typeof seedRegionOwners = [];
+  const stationFacts: ConstructorParameters<typeof MemoryStore>[0]["stations"] = [];
+  const passwords = new Map<string, string>();
+  const omit = <T extends object, K extends keyof T>(row: T, ...keys: K[]): Omit<T, K> => {
+    const drop = new Set<PropertyKey>(keys);
+    return Object.fromEntries(Object.entries(row).filter(([k]) => !drop.has(k))) as Omit<T, K>;
+  };
+  const refill = <T>(list: T[], rows: T[]) => list.splice(0, list.length, ...rows);
+  const rebuild = () => {
+    const active = <T extends { active: boolean }>(rows: T[]) => rows.filter((r) => r.active);
+    refill(
+      catalog.stations,
+      active(settings.stations).map((r) => omit(r, "city", "active")),
+    );
+    refill(
+      catalog.products,
+      settings.products.map((p) => ({ ...p })),
+    );
+    refill(
+      catalog.terminals,
+      settings.terminals.map((r) => omit(r, "active")),
+    );
+    refill(
+      catalog.carriers,
+      active(settings.carriers).map((r) => omit(r, "phone", "active")),
+    );
+    refill(
+      catalog.tanks,
+      active(settings.tanks).map((r) => omit(r, "active")),
+    );
+    refill(
+      catalog.nozzles,
+      active(settings.nozzles).map((r) => omit(r, "serialNo", "active")),
+    );
+    refill(
+      catalog.paymentMethods,
+      active(settings.paymentMethods)
+        .sort((a, b) => a.sort - b.sort)
+        .map((r) => omit(r, "sort", "active")),
+    );
+    refill(
+      prices,
+      settings.prices.map((p) => ({ ...p, validFrom: new Date(p.validFrom) })),
+    );
+    refill(
+      profiles,
+      active(settings.users).map((r) => omit(r, "phone", "active")),
+    );
+    refill(
+      regionOwners,
+      settings.regionOwners.map((r) => omit(r, "id")),
+    );
+    refill(
+      stationFacts,
+      catalog.stations.map((s) => ({
+        id: s.id,
+        regionId: s.regionId,
+        qrCode: s.qrCode,
+        terminalId: s.terminalId,
+        tanks: catalog.tanks
+          .filter((t) => t.stationId === s.id)
+          .map((t) => ({ id: t.id, productId: t.productId, capacityLitres: t.capacityLitres })),
+      })),
+    );
+  };
+  rebuild();
+
+  const store = new MemoryStore({ stations: stationFacts, regionOwners, calendar: CALENDAR });
   const times = { morningStart: "06:00", nightStart: "18:00" };
   const current = shiftClose.shiftAt(clock.now(), times);
   const first = shiftClose.previousShift(current.businessDate, current.shift);
@@ -234,7 +333,46 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     },
   };
 
-  const handle = createGateway({ store, shifts, jobLinks, actors, clock });
+  // Accounts: the same CreateUser and ResetPassword commands, over the demo's user list.
+  const users: UserStore = {
+    async codeTaken(_org, code) {
+      return settings.users.some((u) => u.code.toUpperCase() === code.toUpperCase());
+    },
+    async stationExists(_org, id) {
+      return settings.stations.some((s) => s.id === id);
+    },
+    async carrierExists(_org, id) {
+      return settings.carriers.some((c) => c.id === id);
+    },
+    async profileExists(_org, id) {
+      return settings.users.some((u) => u.id === id);
+    },
+    async createAccount(email, password) {
+      if (settings.users.some((u) => emailOf(u.code) === email)) return null;
+      const id = crypto.randomUUID();
+      passwords.set(id, password);
+      return id;
+    },
+    async deleteAccount(id) {
+      passwords.delete(id);
+    },
+    async setPassword(id, password) {
+      passwords.set(id, password);
+    },
+    async commitProfile(write) {
+      const p: NewProfile = write.profile;
+      settings.users.push({ ...p, active: true, canChangeDeliveryStation: false });
+      rebuild();
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+    async logCommand(write) {
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
+    },
+  };
+
+  const handle = createGateway({ store, shifts, jobLinks, users, actors, clock });
 
   const rows = (): RequestRow[] =>
     [...store.requests.values()].map(({ request }, i) => ({ ...request, no: 1001 + i })).reverse();
@@ -258,7 +396,7 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     mode: "demo",
     async signIn(code, password) {
       const p = profiles.find((x) => x.code.toLowerCase() === code.trim().toLowerCase());
-      signedIn = p && password === DEMO_PASSWORD ? p : null;
+      signedIn = p && password === (passwords.get(p.id) ?? DEMO_PASSWORD) ? p : null;
       return signedIn;
     },
     async signOut() {
@@ -329,6 +467,28 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
     },
     async uploadPhoto(folder, file) {
       return `demo/${folder}/${crypto.randomUUID()}-${file.name}`;
+    },
+    async settings() {
+      return structuredClone(settings);
+    },
+    async saveSetting(kind, row) {
+      const list = (
+        kind === "user" ? settings.users : settings[`${kind}s` as keyof SettingsData]
+      ) as {
+        id: string;
+      }[];
+      if (row.id) {
+        const at = list.findIndex((r) => r.id === row.id);
+        if (at < 0) throw new Error("Not found");
+        list[at] = { ...list[at], ...structuredClone(row) } as { id: string };
+      } else {
+        list.push({ ...structuredClone(row), id: crypto.randomUUID() });
+      }
+      rebuild();
+    },
+    async goLiveAt(stationId) {
+      // Every demo station is live; go-live itself is shown on a real project only.
+      return catalog.stations.some((s) => s.id === stationId) ? goLiveAt : null;
     },
     async send(type, payload, jobLink): Promise<Outcome> {
       const credentials: Credentials | null = jobLink

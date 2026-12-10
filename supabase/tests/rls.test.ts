@@ -184,6 +184,36 @@ describe.skipIf(!DATABASE_URL)("database: migrations, constraints and row-level 
       }
     });
 
+    it("lets Management set up a new station from the settings screens, and no one else", async () => {
+      const setUp = (user: string) =>
+        as(pool, user, async (c) => {
+          const station = await c.query(
+            `insert into stations (org_id, code, name_ar, name_en, region_id, terminal_id, qr_code)
+             values ($1, 'OKT-009', 'محطة', 'Station 9', $2, $3, 'QR-OKT-009') returning id`,
+            [ids.org, ids.regions.east, ids.terminal],
+          );
+          const stationId = station.rows[0].id as string;
+          const tank = await c.query(
+            `insert into tanks (org_id, station_id, product_id, code, capacity_litres)
+             values ($1, $2, $3, 'T1', 30000) returning id`,
+            [ids.org, stationId, ids.products.p95],
+          );
+          await c.query(
+            `insert into nozzles (org_id, station_id, tank_id, pump_no, nozzle_no)
+             values ($1, $2, $3, 1, 1)`,
+            [ids.org, stationId, tank.rows[0].id],
+          );
+          await c.query(
+            `insert into product_prices (org_id, product_id, price_halalas, valid_from)
+             values ($1, $2, 240, now() + interval '1 day')`,
+            [ids.org, ids.products.p95],
+          );
+          return "done";
+        });
+      expect(await setUp(ids.users.admin)).toBe("done");
+      await expect(setUp(ids.users.st001)).rejects.toThrow(/row-level security/);
+    });
+
     it("lets everyone in the organization read settings", async () => {
       expect(await as(pool, ids.users.carA, (c) => count(c, "select id from stations"))).toBe(3);
     });

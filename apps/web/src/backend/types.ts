@@ -94,9 +94,77 @@ export interface TankStock {
   litres: number;
 }
 
+/** One editable settings row per kind; a row without an id is new. Times are "HH:MM". */
+export interface SettingRows {
+  region: { code: string; nameAr: string; nameEn: string };
+  terminal: { code: string; nameAr: string; nameEn: string; active: boolean };
+  station: {
+    code: string;
+    nameAr: string;
+    nameEn: string;
+    regionId: string;
+    terminalId: string;
+    qrCode: string;
+    city: string | null;
+    morningStart: string;
+    nightStart: string;
+    active: boolean;
+  };
+  product: { code: string; nameAr: string; nameEn: string; defaultLoadLitres: number };
+  /** A pump price (VAT-inclusive halalas per litre) in force from validFrom (ISO instant). */
+  price: { productId: string; priceHalalas: number; validFrom: string };
+  tank: {
+    stationId: string;
+    productId: string;
+    code: string;
+    capacityLitres: number;
+    active: boolean;
+  };
+  nozzle: {
+    stationId: string;
+    tankId: string;
+    pumpNo: number;
+    nozzleNo: number;
+    serialNo: string | null;
+    active: boolean;
+  };
+  carrier: { code: string; nameAr: string; nameEn: string; phone: string | null; active: boolean };
+  paymentMethod: { code: string; nameAr: string; nameEn: string; sort: number; active: boolean };
+  /** Who owns a region's requests from a date; a cover has an end date (ADR on region ownership). */
+  regionOwner: {
+    regionId: string;
+    profileId: string;
+    fromDate: string;
+    toDate: string | null;
+    isCover: boolean;
+  };
+  /** Profile edits; new accounts are made with the CreateUser command. */
+  user: {
+    fullName: string;
+    phone: string | null;
+    active: boolean;
+    canChangeDeliveryStation: boolean;
+  };
+}
+
+export type SettingKind = keyof SettingRows;
+export type Saved<K extends SettingKind> = SettingRows[K] & { id: string };
+
+export interface UserRow extends Saved<"user"> {
+  code: string;
+  role: Role;
+  stationId: string | null;
+  carrierId: string | null;
+}
+
+/** Every settings row Management edits, inactive ones included. */
+export type SettingsData = {
+  [K in Exclude<SettingKind, "user"> as `${K}s`]: Saved<K>[];
+} & { users: UserRow[] };
+
 /**
  * Everything the web app reads and writes. Reads go to views under row-level security; every
- * write is a command to the Command gateway (ADR 0009, ADR 0012). Two adapters: Supabase, and
+ * operational write is a command to the Command gateway (ADR 0009, ADR 0012). Two adapters: Supabase, and
  * an in-browser demo that runs the same gateway and domain code over in-memory data.
  */
 export interface Backend {
@@ -115,4 +183,13 @@ export interface Backend {
   /** Upload a photo (meter, delivery note) and return its storage path. */
   uploadPhoto(folder: string, file: File): Promise<string>;
   send(type: string, payload: unknown, jobLink?: string): Promise<Outcome>;
+  /** Management's settings, read in full. */
+  settings(): Promise<SettingsData>;
+  /**
+   * Insert (no id) or update one settings row. Settings are plain table writes under row-level
+   * security, not commands: the database lets only Management write them, and audits every change.
+   */
+  saveSetting<K extends SettingKind>(kind: K, row: SettingRows[K] & { id?: string }): Promise<void>;
+  /** When the station went live, or null before its opening figures are in. */
+  goLiveAt(stationId: string): Promise<Date | null>;
 }

@@ -1,7 +1,16 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { shiftClose, type fuelRequest } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
-import type { Backend, Catalog, JobView, OpenShift, Profile, RequestRow } from "./types";
+import type {
+  Backend,
+  Catalog,
+  JobView,
+  OpenShift,
+  Profile,
+  RequestRow,
+  SettingKind,
+  SettingsData,
+} from "./types";
 
 /** Sign-in is by user code: accounts are created by Management as `<code>@okten.local` (grilling 16). */
 const emailOf = (code: string) => `${code.trim().toLowerCase()}@okten.local`;
@@ -84,6 +93,38 @@ const named = (r: Row) => ({
   nameAr: String(r.name_ar),
   nameEn: String(r.name_en),
 });
+
+/** Where each settings kind lives. */
+const SETTING_TABLES: Record<SettingKind, string> = {
+  region: "regions",
+  terminal: "terminals",
+  station: "stations",
+  product: "products",
+  price: "product_prices",
+  tank: "tanks",
+  nozzle: "nozzles",
+  carrier: "carriers",
+  paymentMethod: "payment_methods",
+  regionOwner: "region_owners",
+  user: "profiles",
+};
+const snake = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const camel = (key: string) => key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+const TIME = /^\d{2}:\d{2}:\d{2}$/;
+/** A table row as the screens use it: camelCase keys, times as "HH:MM", no org or audit columns. */
+function fromRow(row: Row): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    if (["org_id", "created_at", "updated_at", "created_by"].includes(key)) continue;
+    out[camel(key)] = typeof value === "string" && TIME.test(value) ? value.slice(0, 5) : value;
+  }
+  return out;
+}
+function toRow(row: Record<string, unknown>): Row {
+  const out: Row = {};
+  for (const [key, value] of Object.entries(row)) if (key !== "id") out[snake(key)] = value;
+  return out;
+}
 
 /**
  * The Supabase adapter: Supabase Auth for sign-in, table and view reads under row-level security,
@@ -315,6 +356,50 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
         }),
       });
       return (await res.json()) as Outcome;
+    },
+    async settings(): Promise<SettingsData> {
+      const kinds = Object.keys(SETTING_TABLES) as SettingKind[];
+      const results = await Promise.all(
+        kinds.map((kind) => {
+          const query = sb.from(SETTING_TABLES[kind]).select("*");
+          return kind === "price"
+            ? query.order("valid_from", { ascending: false })
+            : kind === "regionOwner"
+              ? query.order("from_date", { ascending: false })
+              : kind === "nozzle"
+                ? query.order("pump_no").order("nozzle_no")
+                : query.order("code");
+        }),
+      );
+      const data: Record<string, unknown[]> = {};
+      kinds.forEach((kind, i) => {
+        data[`${kind}s`] = (must(results[i] as { data: Row[] | null; error: null }) ?? []).map(
+          fromRow,
+        );
+      });
+      return data as unknown as SettingsData;
+    },
+    async saveSetting(kind, row) {
+      const table = sb.from(SETTING_TABLES[kind]);
+      const values = toRow(row);
+      if (row.id) {
+        must(await table.update(values).eq("id", row.id));
+        return;
+      }
+      const { data } = await sb.auth.getUser();
+      const me = must(
+        await sb
+          .from("profiles")
+          .select("org_id")
+          .eq("id", data.user?.id ?? ""),
+      ) as Row[];
+      must(await table.insert({ ...values, org_id: me[0]?.org_id }));
+    },
+    async goLiveAt(stationId) {
+      const rows = must(
+        await sb.from("station_go_live").select("at").eq("station_id", stationId),
+      ) as Row[];
+      return rows[0] ? new Date(String(rows[0].at)) : null;
     },
   };
 }

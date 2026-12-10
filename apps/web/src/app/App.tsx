@@ -3,11 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../backend/types";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";
 import { RequestList } from "../features/requests/RequestList";
+import { GoLiveForm, useGoLiveAt } from "../features/settings/GoLivePanel";
+import { SettingsPage } from "../features/settings/SettingsPage";
 import { ShiftClosePage } from "../features/shift-close/ShiftClosePage";
 import { RaiseRequestForm } from "../features/station/RaiseRequestForm";
 import { StockPanel } from "../features/station/StockPanel";
 import { useBackend, useCatalog, useMe, useRequests } from "./backend-context";
-import { useLang, useT } from "./i18n";
+import { LangSwitch, useT } from "./i18n";
 import { SignIn } from "./SignIn";
 
 /** The hash path, so the built app works from any static folder: #/j/<token> is a Job link. */
@@ -35,13 +37,12 @@ export function App() {
 const TABS: Record<Profile["role"], string[]> = {
   station_supervisor: ["tabStation", "tabShift"],
   movement_supervisor: ["tabRequests"],
-  management: ["tabRequests"],
+  management: ["tabRequests", "tabSettings"],
   dispatcher: ["tabJobs"],
 };
 
 function Shell({ me }: { me: Profile }) {
   const t = useT();
-  const { lang, setLang } = useLang();
   const backend = useBackend();
   const client = useQueryClient();
   const catalog = useCatalog();
@@ -70,9 +71,7 @@ function Shell({ me }: { me: Profile }) {
             {t(me.role)}
             {station && ` · ${station.code}`}
           </div>
-          <button className="btn gh sm" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
-            {t("language")}
-          </button>
+          <LangSwitch />
           <button
             className="btn acc sm"
             onClick={async () => {
@@ -91,10 +90,12 @@ function Shell({ me }: { me: Profile }) {
           {backend.mode === "demo" && <span className="pill warn">Demo</span>}
         </div>
         <main>
-          {!catalog.data || !requests.data ? (
+          {tab === "tabSettings" ? (
+            <SettingsPage />
+          ) : !catalog.data || !requests.data ? (
             <p className="mut">{t("loading")}</p>
           ) : tab === "tabShift" && me.stationId ? (
-            <ShiftClosePage stationId={me.stationId} catalog={catalog.data} />
+            <ShiftTab stationId={me.stationId} />
           ) : (
             <>
               {tab === "tabStation" && me.stationId && (
@@ -110,4 +111,21 @@ function Shell({ me }: { me: Profile }) {
       </div>
     </div>
   );
+}
+
+/** A station closes shifts once it is live; before that, its supervisor types the opening figures. */
+function ShiftTab({ stationId }: { stationId: string }) {
+  const t = useT();
+  const catalog = useCatalog();
+  const live = useGoLiveAt(stationId);
+  if (!catalog.data || live.isLoading) return <p className="mut">{t("loading")}</p>;
+  if (!live.data)
+    return (
+      <div className="card">
+        <h3>{t("goLive")}</h3>
+        <p className="note">{t("needsGoLive")}</p>
+        <GoLiveForm stationId={stationId} />
+      </div>
+    );
+  return <ShiftClosePage stationId={stationId} catalog={catalog.data} />;
 }

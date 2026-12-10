@@ -133,4 +133,54 @@ describe("demo backend", () => {
     const stock = await backend.stock(stationId);
     expect(stock.map((s) => s.litres)).toEqual(open.context.tanks.map((t) => t.opening - 200));
   });
+
+  it("lets Management add a station with a tank and nozzle, and an account that can sign in", async () => {
+    const backend = createDemoBackend({ now: () => NOW });
+    await backend.signIn("ADM-1", DEMO_PASSWORD);
+    const before = await backend.settings();
+    const region = need(before.regions[0]);
+    const terminal = need(before.terminals[0]);
+    await backend.saveSetting("station", {
+      code: "OKT-009",
+      nameAr: "محطة 9",
+      nameEn: "Station 9",
+      regionId: region.id,
+      terminalId: terminal.id,
+      qrCode: "QR-OKT-009",
+      city: null,
+      morningStart: "06:00",
+      nightStart: "18:00",
+      active: true,
+    });
+    const added = need((await backend.settings()).stations.find((s) => s.code === "OKT-009"));
+    await backend.saveSetting("tank", {
+      stationId: added.id,
+      productId: p95.id,
+      code: "T1",
+      capacityLitres: 30_000,
+      active: true,
+    });
+    expect((await backend.catalog()).tanks.filter((t) => t.stationId === added.id)).toHaveLength(1);
+
+    expect(
+      await backend.send("CreateUser", {
+        code: "st-009",
+        fullName: "Supervisor 9",
+        role: "station_supervisor",
+        stationId: added.id,
+        carrierId: null,
+        phone: null,
+        password: "nine-nine-nine",
+      }),
+    ).toMatchObject(ok);
+    expect(await backend.signIn("ST-009", DEMO_PASSWORD)).toBeNull();
+    expect(await backend.signIn("ST-009", "nine-nine-nine")).toMatchObject({ stationId: added.id });
+  });
+
+  it("retires a station by switching it off, without deleting it", async () => {
+    const backend = createDemoBackend({ now: () => NOW });
+    await backend.saveSetting("station", { ...station, city: null, active: false });
+    expect((await backend.catalog()).stations.some((s) => s.id === station.id)).toBe(false);
+    expect((await backend.settings()).stations.some((s) => s.id === station.id)).toBe(true);
+  });
 });

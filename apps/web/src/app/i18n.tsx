@@ -1,10 +1,23 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { urdu } from "./i18n-ur";
 
-export type Lang = "ar" | "en";
+export type Lang = "ar" | "en" | "ur";
 
-// Words follow GLOSSARY.md in both languages.
+/** The languages the app speaks, each named in itself (Hamed, 10 Dec 2026: Arabic, English, Urdu). */
+export const LANGS: { lang: Lang; label: string; rtl: boolean }[] = [
+  { lang: "ar", label: "العربية", rtl: true },
+  { lang: "en", label: "English", rtl: false },
+  { lang: "ur", label: "اردو", rtl: true },
+];
+const isLang = (value: string | null): value is Lang => LANGS.some((l) => l.lang === value);
+
+// Words follow GLOSSARY.md. Arabic and English here; Urdu in i18n-ur.ts.
 const strings = {
   appName: ["أوكتن | تشغيل الوقود", "OKTEN | Fuel operations"],
+  tagline: [
+    "طلبات الوقود، حجز أرامكو، مهام النقل، استلام المحطات وإغلاق الورديات في مكان واحد.",
+    "Fuel requests, Aramco bookings, carrier jobs, station receipts and shift close in one place.",
+  ],
   signIn: ["تسجيل الدخول", "Sign in"],
   signOut: ["خروج", "Sign out"],
   userCode: ["رمز المستخدم", "User code"],
@@ -15,7 +28,7 @@ const strings = {
     "Demo: data lives in this browser and is not saved. Password for every account: okten-demo",
   ],
   demoAccounts: ["حسابات تجريبية", "Demo accounts"],
-  language: ["English", "العربية"],
+  language: ["اللغة", "Language"],
   loading: ["جارٍ التحميل…", "Loading…"],
   save: ["حفظ", "Save"],
   send: ["إرسال", "Send"],
@@ -194,6 +207,97 @@ const strings = {
   stationQr: ["رمز المحطة", "Station QR code"],
   deliveryNote: ["صورة سند التسليم", "Delivery note photo"],
   jobFinished: ["تم تسجيل التسليم. شكرًا.", "Delivery recorded. Thank you."],
+  // Settings and go-live
+  name: ["الاسم", "Name"],
+  tabSettings: ["الإعدادات", "Settings"],
+  setStations: ["المحطات", "Stations"],
+  setTanks: ["الخزانات والمسدسات", "Tanks and nozzles"],
+  setProducts: ["المنتجات والأسعار", "Products and prices"],
+  setCarriers: ["شركات النقل", "Carriers"],
+  setPayments: ["طرق الدفع", "Payment methods"],
+  setRegions: ["المناطق ومسؤولوها", "Regions and owners"],
+  setUsers: ["المستخدمون", "Users"],
+  regions: ["المناطق", "Regions"],
+  terminals: ["معامل أرامكو", "Aramco terminals"],
+  tanks: ["الخزانات", "Tanks"],
+  nozzles: ["المسدسات", "Nozzles"],
+  products: ["المنتجات", "Products"],
+  prices: ["الأسعار", "Prices"],
+  regionOwners: ["مسؤولو المناطق", "Region owners"],
+  code: ["الرمز", "Code"],
+  nameAr: ["الاسم بالعربية", "Arabic name"],
+  nameEn: ["الاسم بالإنجليزية", "English name"],
+  active: ["نشط", "Active"],
+  inactive: ["موقوف", "Inactive"],
+  region: ["المنطقة", "Region"],
+  terminal: ["معمل أرامكو", "Aramco terminal"],
+  station: ["المحطة", "Station"],
+  city: ["المدينة", "City"],
+  morningStart: ["بداية الوردية الصباحية", "Morning shift starts"],
+  nightStart: ["بداية الوردية المسائية", "Night shift starts"],
+  defaultLoad: ["الحمولة الافتراضية (لتر)", "Default load (L)"],
+  pricePerLitre: ["سعر اللتر شامل الضريبة (ر.س)", "Price per litre incl. VAT (SAR)"],
+  validFrom: ["ساري من", "In force from"],
+  currentPrice: ["السعر الحالي", "Current price"],
+  capacityL: ["السعة (لتر)", "Capacity (L)"],
+  pumpNo: ["رقم الطلمبة", "Pump no."],
+  nozzleNo: ["رقم المسدس", "Nozzle no."],
+  serialNo: ["الرقم التسلسلي", "Serial no."],
+  sort: ["الترتيب", "Order"],
+  owner: ["المسؤول", "Owner"],
+  fromDate: ["من تاريخ", "From"],
+  toDate: ["إلى تاريخ", "To"],
+  isCover: ["تغطية مؤقتة", "Temporary cover"],
+  fullName: ["الاسم الكامل", "Full name"],
+  role: ["الدور", "Role"],
+  canChangeStation: ["يمكنه تغيير محطة التسليم", "May change delivery station"],
+  add: ["إضافة", "Add"],
+  edit: ["تعديل", "Edit"],
+  saved: ["تم الحفظ", "Saved"],
+  saveFailed: ["تعذّر الحفظ", "Could not save"],
+  choose: ["اختر…", "Choose…"],
+  newUser: ["مستخدم جديد", "New user"],
+  createUser: ["إنشاء الحساب", "Create account"],
+  resetPassword: ["تعيين كلمة مرور جديدة", "Set new password"],
+  newPassword: ["كلمة المرور (8 أحرف على الأقل)", "Password (at least 8 characters)"],
+  userCreated: [
+    "تم إنشاء الحساب. يدخل المستخدم برمزه وكلمة المرور هذه.",
+    "Account created. The user signs in with their code and this password.",
+  ],
+  passwordSet: ["تم تعيين كلمة المرور", "Password set"],
+  code_taken: ["الرمز مستخدم لمستخدم آخر", "Another user has this code"],
+  station_required: ["اختر محطة لمشرف المحطة", "Choose a station for a station supervisor"],
+  carrier_required: ["اختر شركة نقل للمنسق", "Choose a carrier for a dispatcher"],
+  setupOrder: [
+    "رتّب الإعداد هكذا: المناطق ومعامل أرامكو، ثم المنتجات والأسعار، ثم المحطات، ثم الخزانات والمسدسات، ثم طرق الدفع وشركات النقل والمستخدمون، ثم بدء تشغيل كل محطة.",
+    "Set up in this order: regions and terminals, products and prices, stations, tanks and nozzles, payment methods, carriers and users, then go live at each station.",
+  ],
+  goLive: ["بدء التشغيل", "Go live"],
+  goLiveIntro: [
+    "أدخل قراءات العدادات وقياسات الخزانات الافتتاحية مرة واحدة قبل أول وردية.",
+    "Enter the opening meter readings and tank dips once, before the first shift.",
+  ],
+  liveSince: ["تعمل منذ", "Live since"],
+  notLive: ["لم تبدأ التشغيل", "Not live yet"],
+  openingReading: ["القراءة الافتتاحية", "Opening reading"],
+  openingDip: ["القياس الافتتاحي", "Opening dip"],
+  needsGoLive: [
+    "هذه المحطة لم تبدأ التشغيل بعد. أدخل الأرقام الافتتاحية أولًا.",
+    "This station is not live yet. Enter its opening figures first.",
+  ],
+  noNozzles: [
+    "أضف خزانات ومسدسات لهذه المحطة أولًا.",
+    "Add tanks and nozzles to this station first.",
+  ],
+  go_live_blocked: [
+    "بعض الأرقام الافتتاحية ناقصة أو غير صحيحة",
+    "Some opening figures are missing or wrong",
+  ],
+  already_live: ["بدأت هذه المحطة التشغيل من قبل", "This station is already live"],
+  not_live: [
+    "هذه المحطة لم تبدأ التشغيل بعد. أدخل الأرقام الافتتاحية أولًا.",
+    "This station is not live yet. Enter its opening figures first.",
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;
@@ -212,10 +316,13 @@ function remembered(): string | null {
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => (remembered() === "en" ? "en" : "ar"));
+  const [lang, setLang] = useState<Lang>(() => {
+    const saved = remembered();
+    return isLang(saved) ? saved : "ar";
+  });
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = LANGS.find((l) => l.lang === lang)?.rtl ? "rtl" : "ltr";
     try {
       localStorage.setItem("okten.lang", lang);
     } catch {
@@ -234,7 +341,9 @@ export function useT() {
   const { lang } = useLang();
   return (key: string) => {
     const pair = (strings as Record<string, readonly [string, string]>)[key];
-    return pair ? pair[lang === "ar" ? 0 : 1] : key;
+    if (!pair) return key;
+    if (lang === "ur") return urdu[key as StringKey];
+    return pair[lang === "ar" ? 0 : 1];
   };
 }
 
@@ -251,9 +360,29 @@ export const fmtTime = (at: Date) =>
     minute: "2-digit",
   });
 
-/** The Arabic or English name of a catalog row. */
+/** The name of a catalog row: Arabic in Arabic; English in English and Urdu (rows have no Urdu name). */
 export function useName() {
   const { lang } = useLang();
   return (row: { nameAr: string; nameEn: string } | undefined | null) =>
     row ? (lang === "ar" ? row.nameAr : row.nameEn) : "";
+}
+
+/** The language picker shown on every screen. */
+export function LangSwitch() {
+  const { lang, setLang } = useLang();
+  const t = useT();
+  return (
+    <select
+      className="lang"
+      aria-label={t("language")}
+      value={lang}
+      onChange={(e) => setLang(e.target.value as Lang)}
+    >
+      {LANGS.map((l) => (
+        <option key={l.lang} value={l.lang}>
+          {l.label}
+        </option>
+      ))}
+    </select>
+  );
 }

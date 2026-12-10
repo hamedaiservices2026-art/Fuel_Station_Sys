@@ -6,7 +6,9 @@ import {
   PostgresJobLinkStore,
   PostgresShiftStore,
   PostgresStore,
+  PostgresUserStore,
   SqlActorResolver,
+  supabaseAuthAdmin,
   type Credentials,
   type SqlDatabase,
 } from "./src/index.ts";
@@ -41,6 +43,10 @@ const handle = createGateway({
   store,
   shifts: new PostgresShiftStore(db, store),
   jobLinks: new PostgresJobLinkStore(db),
+  users: new PostgresUserStore(
+    db,
+    supabaseAuthAdmin(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")),
+  ),
   actors: new SqlActorResolver(db),
   clock,
 });

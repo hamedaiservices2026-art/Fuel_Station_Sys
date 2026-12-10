@@ -57,4 +57,29 @@ describe("web app on the demo backend", () => {
     expect(await screen.findByText(/الرابط غير صالح/)).toBeTruthy();
     location.hash = "";
   });
+
+  it("speaks Urdu, right to left, when chosen", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.selectOptions(await screen.findByRole("combobox", { name: "اللغة" }), "ur");
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(document.documentElement.lang).toBe("ur");
+    expect(await screen.findByRole("button", { name: "سائن اِن" })).toBeTruthy();
+    await user.selectOptions(screen.getByRole("combobox", { name: "زبان" }), "ar");
+  });
+
+  it("gives Management a settings screen that adds a carrier", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole("button", { name: /^ADM-1 ·/ }));
+    await user.click(await screen.findByRole("button", { name: "الإعدادات" }));
+    await user.click(await screen.findByRole("tab", { name: "شركات النقل" }));
+    const editor = await screen.findByTestId("editor-carrier");
+    await user.click(within(editor).getByRole("button", { name: "إضافة" }));
+    await user.type(within(editor).getByLabelText("الرمز"), "CAR-C");
+    await user.type(within(editor).getByLabelText("الاسم بالعربية"), "شركة النقل ج");
+    await user.type(within(editor).getByLabelText("الاسم بالإنجليزية"), "Carrier C");
+    await user.click(within(editor).getByRole("button", { name: "حفظ" }));
+    expect(await within(editor).findByText("CAR-C")).toBeTruthy();
+  });
 });

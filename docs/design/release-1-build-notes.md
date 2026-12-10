@@ -77,3 +77,22 @@ All eight were answered "yes" to the suggested answer:
 6. Supabase project: created by Hamed. Check whether Okten needs data kept inside Saudi Arabia (PDPL) before real data goes in. Deploys run from GitHub Actions with repository secrets.
 7. A shift closes from 30 minutes before its end; late receipts count in the next open shift (default 15).
 8. The client sees nothing until the v2 change order is signed; the demo screenshots go with the change order.
+
+## Settings, accounts and languages (10 Dec 2026, afternoon)
+
+- **Three languages.** Hamed asked for Arabic, English and Urdu. Urdu reads right to left like Arabic. Its words are in `apps/web/src/app/i18n-ur.ts`, and the compiler refuses a missing key. A native speaker should review them before go-live. This is new scope and counts toward the v2 change order.
+- Settings rows have Arabic and English names only. In Urdu, screens show the English name (default 34).
+- Settings screens for Management, in setup order:
+  1. Regions and owners
+  2. Aramco terminals
+  3. Products and prices
+  4. Stations, with go-live
+  5. Tanks and nozzles
+  6. Payment methods
+  7. Carriers
+  8. Users
+- Settings are plain table writes under row-level security, which lets only Management write them and audits every change. Rows are never deleted: switching Active off retires one (default 35).
+- Prices are append-only. A new price takes effect from its "in force from" time (default 36).
+- Accounts go through the gateway (`CreateUser`, `ResetPassword`), because only the service role may create Supabase Auth users. The code is upper-cased. The account email is `<code>@okten.local`, and the profile is written in the same command. If the profile write fails, the new account is deleted (default 37).
+- Go-live can be done by Management (Settings, Stations) or by the station's supervisor. Before the station is live, the supervisor's Shift close tab shows the go-live form (default 38).
+- The station QR code defaults to `QR-<station code>` when left empty (default 39).
