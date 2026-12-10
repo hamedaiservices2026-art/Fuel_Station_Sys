@@ -342,6 +342,23 @@ const strings = {
   ],
   correctionRequested: ["أُرسل طلب التصحيح للإدارة", "Correction request sent to Management"],
   day_locked: ["هذا اليوم مقفل", "This day is locked"],
+  tabReports: ["التقارير", "Reports"],
+  tabDashboard: ["لوحة المتابعة", "Dashboard"],
+  dailySheet: ["كشف اليوم", "Daily sheet"],
+  rangeReport: ["تقرير فترة", "Period report"],
+  print: ["طباعة", "Print"],
+  allStations: ["كل المحطات", "All stations"],
+  total: ["الإجمالي", "Total"],
+  shiftsCount: ["الورديات", "Shifts"],
+  exportExcel: ["تصدير Excel", "Export to Excel"],
+  dayTotals: ["إجمالي اليوم", "Day totals"],
+  noData: ["لا توجد بيانات في هذه الفترة", "No closed shifts in this period"],
+  requestsByStatus: ["الطلبات حسب الحالة", "Requests by status"],
+  yesterday: ["أمس", "Yesterday"],
+  stockByStation: ["المخزون في المحطات", "Stock at stations"],
+  openRequests: ["طلبات مفتوحة", "Open requests"],
+  lowStock: ["مخزون منخفض", "Low stock"],
+  litresSold: ["اللترات المباعة", "Litres sold"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

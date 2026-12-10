@@ -552,3 +552,47 @@ select.lang {
 .bell-list li.new span:first-child {
   font-weight: 700;
 }
+
+/* Reports and dashboard */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.kpi b {
+  font-size: 26px;
+}
+.t tr.tot td {
+  border-top: 2px solid currentColor;
+}
+.acts[role="tablist"] {
+  margin-bottom: 12px;
+}
+
+@media print {
+  .noprint {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  main {
+    padding: 0;
+  }
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #999;
+  }
+}
+.t.rep td,
+.t.rep th {
+  white-space: nowrap;
+}

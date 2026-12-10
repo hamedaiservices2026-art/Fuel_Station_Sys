@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../backend/types";
 import { JobLinkPage } from "../features/job-link/JobLinkPage";
 import { NotificationBell } from "../features/notifications/NotificationBell";
+import { Dashboard } from "../features/reports/Dashboard";
+import { ReportsPage } from "../features/reports/ReportsPage";
 import { OfficeForms } from "../features/requests/OfficeForms";
 import { RequestList } from "../features/requests/RequestList";
 import { GoLiveForm, useGoLiveAt } from "../features/settings/GoLivePanel";
@@ -38,9 +40,9 @@ export function App() {
 }
 
 const TABS: Record<Profile["role"], string[]> = {
-  station_supervisor: ["tabStation", "tabShift", "tabShifts"],
-  movement_supervisor: ["tabRequests", "tabShifts"],
-  management: ["tabRequests", "tabShifts", "tabSettings"],
+  station_supervisor: ["tabStation", "tabShift", "tabShifts", "tabReports"],
+  movement_supervisor: ["tabRequests", "tabShifts", "tabReports"],
+  management: ["tabDashboard", "tabRequests", "tabShifts", "tabReports", "tabSettings"],
   dispatcher: ["tabJobs"],
 };
 
@@ -56,7 +58,7 @@ function Shell({ me }: { me: Profile }) {
 
   return (
     <div className="app">
-      <aside>
+      <aside className="noprint">
         <div className="logo">
           <b>OKTEN</b>
           <small>{t("appName")}</small>
@@ -88,7 +90,7 @@ function Shell({ me }: { me: Profile }) {
         </div>
       </aside>
       <div>
-        <div className="top">
+        <div className="top noprint">
           <h2>{t(tab)}</h2>
           <div className="row">
             {backend.mode === "demo" && <span className="pill warn">Demo</span>}
@@ -100,6 +102,10 @@ function Shell({ me }: { me: Profile }) {
             <SettingsPage />
           ) : !catalog.data || !requests.data ? (
             <p className="mut">{t("loading")}</p>
+          ) : tab === "tabDashboard" ? (
+            <Dashboard catalog={catalog.data} requests={requests.data} />
+          ) : tab === "tabReports" ? (
+            <ReportsPage me={me} catalog={catalog.data} />
           ) : tab === "tabShifts" ? (
             <ShiftsPage me={me} catalog={catalog.data} />
           ) : tab === "tabShift" && me.stationId ? (

@@ -108,3 +108,15 @@ Hamed asked for the rest of release 1 to be planned and built without check-ins.
 5. **Excel export.** Reports download as `.xlsx`, made in the browser.
 
 Photos already have their storage bucket (migration `..0700`), so they are not on this list.
+
+### Defaults chosen while building the plan
+
+40. **Who sees what.** Office forms sit on the Requests tab of the movement supervisor. Closed shifts and Reports are open to station supervisors (their own station only), movement supervisors and Management. The dashboard is for Management only and is its first tab.
+41. **Corrections.** Only Management corrects, and only while the day is open. A station supervisor asks for a correction with a note. Management sees open requests at the top of Closed shifts, and a correction made from a request closes it.
+42. **Day lock.** Management locks one station's day or all stations' day. There is no unlock screen; an unlock is a row delete in the database by an admin.
+43. **Money on reports.** Sales, VAT, takings and cash gap only show when the user can see every shift's prices, which today means Management. Other roles see litres only.
+44. **Report figures.** Reports recompute each shift from its effective readings, dips and takings with the same domain code as the shift close, so a correction shows everywhere at once. Nothing is stored twice.
+45. **Daily sheet.** One station and one Business day: each closed shift's nozzle, tank and money tables, then the day's totals. Print uses the browser's print dialog, with the menus hidden.
+46. **Period report.** One row per station per Business day with closed shifts, then a total row. It defaults to the current month and to all stations.
+47. **Excel.** The export holds the same rows as the screen, with headers in the screen's language and the sheet right to left in Arabic and Urdu. It is made in the browser, so no data leaves the app.
+48. **Dashboard.** A tank counts as low stock under 25% of capacity. "Open requests" counts every request that is not completed, rejected, cancelled, not delivered or in variance. "Yesterday" is the Business day before today's.

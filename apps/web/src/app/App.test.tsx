@@ -83,6 +83,20 @@ describe("web app on the demo backend", () => {
     expect(await within(editor).findByText("CAR-C")).toBeTruthy();
   });
 
+  it("opens Management on the dashboard, and shows the daily sheet and the period report", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole("button", { name: /^ADM-1 ·/ }));
+    expect(await screen.findByRole("heading", { name: "لوحة المتابعة" })).toBeTruthy();
+    expect(await screen.findByText("المخزون في المحطات")).toBeTruthy();
+    expect(screen.getByTestId("kpi-open").textContent).toBe("0");
+    await user.click(screen.getByRole("button", { name: "التقارير" }));
+    expect(await screen.findByTestId("daily-sheet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "طباعة" })).toHaveProperty("disabled", true);
+    await user.click(screen.getByRole("tab", { name: "تقرير فترة" }));
+    expect(await screen.findByText("لا توجد بيانات في هذه الفترة")).toBeTruthy();
+  });
+
   it("lets a movement supervisor create a request for a station and book an external delivery", async () => {
     const user = userEvent.setup();
     renderApp();
