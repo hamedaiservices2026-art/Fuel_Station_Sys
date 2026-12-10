@@ -2,7 +2,7 @@
 project_id = "okten-fuel"
 
 [db]
-major_version = 16
+major_version = 17
 
 [auth]
 # Accounts are created by Management; nobody signs up (brief: admin-created accounts, no SMS).
@@ -11,3 +11,5 @@ enable_signup = false
 [functions.commands]
 # The gateway checks the caller itself: Supabase sessions, and Driver Job links which carry no JWT.
 verify_jwt = false
+# Deploy the bundle that `pnpm --filter @okten/gateway build` writes (see build.mjs for why).
+entrypoint = "./functions/commands/dist/index.js"
