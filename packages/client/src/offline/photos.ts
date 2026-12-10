@@ -1,14 +1,14 @@
-import type { PendingPhoto } from "./outbox";
+import type { PendingPhoto, PhotoData } from "./outbox";
 
 /** Photos picked on this phone and not yet handed to a command, by the path chosen for them. */
-const shelf = new Map<string, Blob>();
+const shelf = new Map<string, PhotoData>();
 
 /**
  * Keep a picked photo (meter reading, delivery note) and give it its storage path now, so the
  * form can name it at once, with or without a signal. The photo travels with the first command
  * that names its path and is uploaded just before it (ADR 0013).
  */
-export function shelvePhoto(folder: string, file: File): string {
+export function shelvePhoto(folder: string, file: PhotoData & { name: string }): string {
   const safe = file.name.replace(/[^\w.-]+/g, "_").slice(-60);
   const path = `${folder}/${crypto.randomUUID()}-${safe}`;
   shelf.set(path, file);

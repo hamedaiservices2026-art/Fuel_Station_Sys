@@ -1,23 +1,10 @@
 import { fuelRequest } from "@okten/domain";
-import type { Catalog, RequestRow } from "@okten/client";
+import { stationFacts, type Catalog, type RequestRow } from "@okten/client";
 import { useStock } from "../../app/backend-context";
 import { fmtLitres, useT } from "../../app/i18n";
 
 /** Loads already on their way to the station that have not been received yet. */
 const ON_THE_WAY = new Set(["approved", "assigned", "accepted", "in_transit", "delivered"]);
-
-export function stationFacts(catalog: Catalog, stationId: string): fuelRequest.StationFacts {
-  const station = catalog.stations.find((s) => s.id === stationId);
-  return {
-    id: stationId,
-    regionId: station?.regionId ?? "",
-    qrCode: station?.qrCode ?? "",
-    terminalId: station?.terminalId ?? "",
-    tanks: catalog.tanks
-      .filter((k) => k.stationId === stationId)
-      .map((k) => ({ id: k.id, productId: k.productId, capacityLitres: k.capacityLitres })),
-  };
-}
 
 /**
  * For the movement supervisor before booking: does this load fit together with the station's

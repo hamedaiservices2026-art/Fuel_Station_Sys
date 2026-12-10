@@ -1,6 +1,7 @@
 import { requestCommandPayloads, type RequestCommandType } from "@okten/contracts";
 import { fuelRequest } from "@okten/domain";
 import type { Outcome } from "@okten/gateway";
+import { stationFacts } from "../catalog";
 import type { Catalog, DriverRow, JobView, Profile, RequestRow } from "../types";
 
 type Refused = Extract<Outcome, { status: "refused" }>;
@@ -66,20 +67,8 @@ export function applyLocally(
     actor: facts.actor,
     now: facts.now,
     limits: fuelRequest.DEFAULT_REQUEST_LIMITS,
-    station: (id) => {
-      const s = facts.catalog.stations.find((x) => x.id === id);
-      return (
-        s && {
-          id: s.id,
-          regionId: s.regionId,
-          qrCode: s.qrCode,
-          terminalId: s.terminalId,
-          tanks: facts.catalog.tanks
-            .filter((t) => t.stationId === id)
-            .map((t) => ({ id: t.id, productId: t.productId, capacityLitres: t.capacityLitres })),
-        }
-      );
-    },
+    station: (id) =>
+      facts.catalog.stations.some((x) => x.id === id) ? stationFacts(facts.catalog, id) : undefined,
     driver: (id) => {
       const d = facts.drivers.find((x) => x.id === id);
       return d && facts.carrierId

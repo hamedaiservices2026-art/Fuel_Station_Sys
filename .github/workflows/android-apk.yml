@@ -1,0 +1,79 @@
+# Builds the native app's Android APK (ADR 0014, default 74) and keeps it as a download on the run.
+# No Expo or Google Play account is needed. With the secrets ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD set, the APK is signed with
+# Okten's own key (needed later for Google Play and for updates over an installed app); without
+# them it is signed with a test key, which is enough to install it on a phone for testing.
+# The publishable key is public by design (row-level security guards the data).
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: "Build the demo (data on the phone only) instead of the real project"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - ".github/workflows/android-apk.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - ".github/workflows/android-apk.yml"
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ inputs.demo && '' || 'https://pgydalbtuoqmhmpmtrxp.supabase.co' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ inputs.demo && '' || 'sb_publishable_-hk7sdwwh1EyFVdaS4v2oQ_aWMXbCuw' }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - run: pnpm install --frozen-lockfile
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Okten's signing key
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/okten.keystore"
+          {
+            echo "SIGNING_ARGS=-Pandroid.injected.signing.store.file=$RUNNER_TEMP/okten.keystore"
+          } >> "$GITHUB_ENV"
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          EXTRA=""
+          if [ -n "${SIGNING_ARGS:-}" ]; then
+            EXTRA="$SIGNING_ARGS -Pandroid.injected.signing.store.password=$STORE_PASSWORD -Pandroid.injected.signing.key.alias=$KEY_ALIAS -Pandroid.injected.signing.key.password=$KEY_PASSWORD"
+          fi
+          ./gradlew assembleRelease --no-daemon $EXTRA
+      - uses: actions/upload-artifact@v4
+        with:
+          name: okten-fuel-${{ inputs.demo && 'demo' || 'live' }}-${{ github.sha }}
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30

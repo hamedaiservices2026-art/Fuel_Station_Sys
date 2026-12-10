@@ -48,7 +48,7 @@ describe("two phones on one shift", () => {
     const phone = () =>
       createOutbox(
         new MemoryOutboxStore(),
-        { send: (e, l) => backend.submit(e, l), upload: (p, f) => backend.putPhoto(p, f) },
+        { send: (e, l) => backend.submit(e, l), upload: (p, f) => backend.putPhoto(p, f as Blob) },
         () => backend.currentProfileId(),
       );
     const [a, b] = [phone(), phone()];

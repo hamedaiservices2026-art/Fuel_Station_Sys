@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Okten Fuel",
+    "slug": "okten-fuel",
+    "scheme": "oktenfuel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.okten.fuel",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0d2240"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.okten.fuel",
+      "supportsTablet": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      ["expo-localization", { "supportsRTL": true }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera reads the station QR code and takes photos of meters and delivery notes."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "The camera takes photos of meter readings and delivery notes.",
+          "photosPermission": "Pick a photo of a meter reading or a delivery note."
+        }
+      ]
+    ]
+  }
+}

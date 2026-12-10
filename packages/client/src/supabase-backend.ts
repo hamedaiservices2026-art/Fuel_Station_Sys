@@ -136,8 +136,39 @@ function toRow(row: Record<string, unknown>): Row {
  * The Supabase adapter: Supabase Auth for sign-in, table and view reads under row-level security,
  * and every write as a command to the `commands` Edge Function.
  */
-export function createSupabaseBackend(url: string, anonKey: string): Backend {
-  const sb: SupabaseClient = createClient(url, anonKey);
+/** What differs between the browser and the native app. */
+export interface SupabaseBackendOptions {
+  /** Where the sign-in session is kept; the browser's localStorage when left out. */
+  storage?: {
+    getItem(key: string): Promise<string | null> | string | null;
+    setItem(key: string, value: string): Promise<void> | void;
+    removeItem(key: string): Promise<void> | void;
+  };
+  /** Whether the device knows it has no signal; the browser's navigator.onLine when left out. */
+  isOffline?: () => boolean;
+  /** Sent with every command, to tell the web app and the native app apart in the logs. */
+  deviceId?: string;
+}
+
+export function createSupabaseBackend(
+  url: string,
+  anonKey: string,
+  options: SupabaseBackendOptions = {},
+): Backend {
+  const sb: SupabaseClient = createClient(
+    url,
+    anonKey,
+    options.storage
+      ? {
+          auth: {
+            storage: options.storage,
+            autoRefreshToken: true,
+            persistSession: true,
+            detectSessionInUrl: false,
+          },
+        }
+      : undefined,
+  );
   const must = <T>(result: { data: T | null; error: { message: string } | null }): T => {
     if (result.error) throw new Error(result.error.message);
     return result.data as T;
@@ -173,7 +204,8 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       : null;
   }
 
-  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+  const offline =
+    options.isOffline ?? (() => typeof navigator !== "undefined" && navigator.onLine === false);
   async function submit(envelope: Envelope, jobLink?: string): Promise<Outcome> {
     if (offline()) throw new OfflineError();
     const headers: Record<string, string> = {
@@ -190,7 +222,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       res = await fetch(`${url}/functions/v1/commands`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ ...envelope, deviceId: "web" }),
+        body: JSON.stringify({ ...envelope, deviceId: options.deviceId ?? "web" }),
       });
     } catch {
       throw new OfflineError();
@@ -206,7 +238,10 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     currentProfileId: () => lastProfileId,
     async putPhoto(path, file) {
       if (offline()) throw new OfflineError();
-      const { error } = await sb.storage.from("photos").upload(path, file);
+      // The native app sends the photo's bytes; it is always a JPEG there.
+      const { error } = await sb.storage
+        .from("photos")
+        .upload(path, file, file instanceof ArrayBuffer ? { contentType: "image/jpeg" } : {});
       if (!error) return;
       const status = String((error as { statusCode?: string | number }).statusCode ?? "");
       if (status === "409" || /exists/i.test(error.message)) return;

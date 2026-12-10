@@ -393,6 +393,26 @@ export const strings = {
     "لديك خطوات لم تُرسل بعد. ستبقى على هذا الجوال وتُرسل عند دخولك مرة أخرى. هل تريد الخروج؟",
     "You have steps not sent yet. They stay on this phone and are sent when you sign in again. Sign out?",
   ],
+  // Native app (ADR 0014).
+  useWebApp: [
+    "عملك في تطبيق الويب. هذا التطبيق للسائقين ومشرفي المحطات.",
+    "Your work is in the web app. This app is for drivers and station supervisors.",
+  ],
+  openWebApp: ["افتح تطبيق الويب", "Open the web app"],
+  scanQr: ["امسح رمز المحطة", "Scan the station QR"],
+  cameraRefused: [
+    "لم يُسمح باستخدام الكاميرا. اسمح بها من إعدادات الجوال، أو اكتب الرمز.",
+    "The camera is not allowed. Allow it in the phone's settings, or type the code.",
+  ],
+  takePhoto: ["التقط صورة", "Take photo"],
+  pickPhoto: ["من المعرض", "From gallery"],
+  photoReady: ["الصورة جاهزة وتُرفع مع الخطوة", "Photo ready; it is uploaded with the step"],
+  incoming: ["الحمولات القادمة", "Loads on the way"],
+  nothingIncoming: ["لا توجد حمولات في الطريق", "No loads on the way"],
+  needsGoLiveOnWeb: [
+    "المحطة لم تبدأ التشغيل بعد. أدخل أرقام البداية مرة واحدة من تطبيق الويب.",
+    "The station is not live yet. Enter the opening figures once in the web app.",
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

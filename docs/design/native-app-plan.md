@@ -33,6 +33,9 @@ The app changes no business rule, no database table and no gateway command. Offi
 78. **Name and id.** "Okten Fuel", app id `com.okten.fuel`, with the web app's icon.
 79. **Tests.** Shared logic runs under Vitest as today. Screens are tested with jest-expo and React Native Testing Library against the demo backend, in CI.
 
+80. **The station QR** is read with the phone's camera. Typing the code stays, for a damaged QR or a refused camera.
+81. **Phones.** Android 7 and newer (what Expo SDK 58 supports). The language, direction and numbers follow the web app: Western digits in every language.
+
 ## Built test-first, in this order
 
 1. **Move the shared code** into `packages/client` and `packages/i18n`. The web app's tests must pass unchanged.
