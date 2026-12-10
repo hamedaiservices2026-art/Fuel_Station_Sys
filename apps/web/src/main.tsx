@@ -12,6 +12,7 @@ import { KEPT_FOR_MS, keptReadsPersister } from "./offline/kept-reads";
 import "@fontsource/lexend-deca/latin-400.css";
 import "@fontsource/lexend-deca/latin-500.css";
 import "@fontsource/lexend-deca/latin-600.css";
+import "@fontsource/lexend-deca/latin-700.css";
 import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "@fontsource/noto-sans-arabic/arabic-600.css";
 import "@fontsource/noto-sans-arabic/arabic-700.css";

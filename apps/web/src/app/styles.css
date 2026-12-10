@@ -362,8 +362,7 @@ main {
   box-shadow: none;
   padding: 0;
 }
-.sect > h3,
-.sign {
+.sect > h3 {
   display: flex;
   width: 100%;
   align-items: center;
@@ -978,18 +977,6 @@ table.t {
   color: #fff;
   font-size: 14px;
   font-weight: 600;
-}
-.gauge {
-  height: 10px;
-  background: #e6e3ef;
-  border-radius: 5px;
-  overflow: hidden;
-  margin: 8px 0 6px;
-}
-.gauge i {
-  display: block;
-  height: 100%;
-  background: var(--teal);
 }
 .tabs,
 .acts[role="tablist"] {

@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T19:34:09Z",
+  "title": "Design System: Okten Fuel Operations",
+  "extensions": {
+    "colorMeta": {
+      "sign-indigo": {
+        "role": "primary",
+        "displayName": "Sign Indigo",
+        "canonical": "#2e2156",
+        "tonalRamp": [
+          "#1a1233",
+          "#2e2156",
+          "#3a2c69",
+          "#4b3c82",
+          "#6f63a3",
+          "#a59dc8",
+          "#d6d2ea",
+          "#efedf7"
+        ]
+      },
+      "sign-indigo-raised": {
+        "role": "primary",
+        "displayName": "Raised Indigo",
+        "canonical": "#3a2c69",
+        "tonalRamp": [
+          "#1a1233",
+          "#2e2156",
+          "#3a2c69",
+          "#4b3c82",
+          "#6f63a3",
+          "#a59dc8",
+          "#d6d2ea",
+          "#efedf7"
+        ]
+      },
+      "sign-indigo-edge": {
+        "role": "primary",
+        "displayName": "Indigo Edge",
+        "canonical": "#4b3c82",
+        "tonalRamp": [
+          "#1a1233",
+          "#2e2156",
+          "#3a2c69",
+          "#4b3c82",
+          "#6f63a3",
+          "#a59dc8",
+          "#d6d2ea",
+          "#efedf7"
+        ]
+      },
+      "on-indigo": {
+        "role": "primary",
+        "displayName": "On Indigo",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1a1233",
+          "#2e2156",
+          "#3a2c69",
+          "#4b3c82",
+          "#6f63a3",
+          "#a59dc8",
+          "#d6d2ea",
+          "#efedf7"
+        ]
+      },
+      "on-indigo-muted": {
+        "role": "primary",
+        "displayName": "On-Indigo Muted",
+        "canonical": "#c8c2e3",
+        "tonalRamp": [
+          "#1a1233",
+          "#2e2156",
+          "#3a2c69",
+          "#4b3c82",
+          "#6f63a3",
+          "#a59dc8",
+          "#d6d2ea",
+          "#efedf7"
+        ]
+      },
+      "go-teal": {
+        "role": "secondary",
+        "displayName": "Go Teal",
+        "canonical": "#45c2b1",
+        "tonalRamp": [
+          "#06342e",
+          "#0d7466",
+          "#1f9c8b",
+          "#45c2b1",
+          "#63d0c1",
+          "#9de2d8",
+          "#cdf0eb",
+          "#e2f5f2"
+        ]
+      },
+      "go-teal-bright": {
+        "role": "secondary",
+        "displayName": "Go Teal Bright",
+        "canonical": "#63d0c1",
+        "tonalRamp": [
+          "#06342e",
+          "#0d7466",
+          "#1f9c8b",
+          "#45c2b1",
+          "#63d0c1",
+          "#9de2d8",
+          "#cdf0eb",
+          "#e2f5f2"
+        ]
+      },
+      "teal-ink": {
+        "role": "secondary",
+        "displayName": "Teal Ink",
+        "canonical": "#0d7466",
+        "tonalRamp": [
+          "#06342e",
+          "#0d7466",
+          "#1f9c8b",
+          "#45c2b1",
+          "#63d0c1",
+          "#9de2d8",
+          "#cdf0eb",
+          "#e2f5f2"
+        ]
+      },
+      "teal-wash": {
+        "role": "secondary",
+        "displayName": "Teal Wash",
+        "canonical": "#e2f5f2",
+        "tonalRamp": [
+          "#06342e",
+          "#0d7466",
+          "#1f9c8b",
+          "#45c2b1",
+          "#63d0c1",
+          "#9de2d8",
+          "#cdf0eb",
+          "#e2f5f2"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#f2f1f7",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "plate-white": {
+        "role": "neutral",
+        "displayName": "Plate White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#f7f6fb",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d1838",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#5b5775",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#dddae8",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#c9c5da",
+        "tonalRamp": [
+          "#1d1838",
+          "#3b3656",
+          "#5b5775",
+          "#8e8aa6",
+          "#c9c5da",
+          "#dddae8",
+          "#f2f1f7",
+          "#f7f6fb"
+        ]
+      },
+      "stop-red": {
+        "role": "error",
+        "displayName": "Stop Red",
+        "canonical": "#b8321f",
+        "tonalRamp": [
+          "#4a140c",
+          "#7d1c0f",
+          "#b8321f",
+          "#d65a46",
+          "#e3a69c",
+          "#efbdb4",
+          "#f7d9d4",
+          "#fcebe8"
+        ]
+      },
+      "stop-red-wash": {
+        "role": "error",
+        "displayName": "Stop Red Wash",
+        "canonical": "#fcebe8",
+        "tonalRamp": [
+          "#4a140c",
+          "#7d1c0f",
+          "#b8321f",
+          "#d65a46",
+          "#e3a69c",
+          "#efbdb4",
+          "#f7d9d4",
+          "#fcebe8"
+        ]
+      },
+      "caution-amber-ink": {
+        "role": "warning",
+        "displayName": "Caution Amber Ink",
+        "canonical": "#8f5200",
+        "tonalRamp": [
+          "#3d2400",
+          "#5c3500",
+          "#8f5200",
+          "#c27a10",
+          "#e7a325",
+          "#f0c46b",
+          "#fbe0a6",
+          "#fff0d2"
+        ]
+      },
+      "caution-amber-wash": {
+        "role": "warning",
+        "displayName": "Caution Amber Wash",
+        "canonical": "#fff0d2",
+        "tonalRamp": [
+          "#3d2400",
+          "#5c3500",
+          "#8f5200",
+          "#c27a10",
+          "#e7a325",
+          "#f0c46b",
+          "#fbe0a6",
+          "#fff0d2"
+        ]
+      },
+      "caution-amber-line": {
+        "role": "warning",
+        "displayName": "Caution Amber Line",
+        "canonical": "#f0c46b",
+        "tonalRamp": [
+          "#3d2400",
+          "#5c3500",
+          "#8f5200",
+          "#c27a10",
+          "#e7a325",
+          "#f0c46b",
+          "#fbe0a6",
+          "#fff0d2"
+        ]
+      },
+      "caution-amber-gauge": {
+        "role": "warning",
+        "displayName": "Caution Amber Gauge",
+        "canonical": "#e7a325",
+        "tonalRamp": [
+          "#3d2400",
+          "#5c3500",
+          "#8f5200",
+          "#c27a10",
+          "#e7a325",
+          "#f0c46b",
+          "#fbe0a6",
+          "#fff0d2"
+        ]
+      },
+      "info-wash": {
+        "role": "info",
+        "displayName": "Info Wash",
+        "canonical": "#ecebf5",
+        "tonalRamp": [
+          "#1a1233",
+          "#2e2156",
+          "#3a2c69",
+          "#4b3c82",
+          "#6f63a3",
+          "#a59dc8",
+          "#d6d2ea",
+          "#efedf7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Top bar page title; 17px with two-line clamp on phone."
+      },
+      "sign-band": {
+        "displayName": "Sign Band",
+        "purpose": "Card and section headings; white on the indigo sign band in .sect and .sect-m."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Sub-sections inside a card."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text; 16px on phone; Urdu line-height 1.75."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, data-label captions, table headers."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "KPI and key figures; tabular Lexend Deca, LTR isolated."
+      },
+      "plate-number": {
+        "displayName": "Plate Number",
+        "purpose": "Pump and tank IDs on teal plates."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "OKTEN Latin line of the wordmark."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 1px 2px rgb(29 24 56 / 0.06), 0 4px 14px -6px rgb(29 24 56 / 0.12)",
+        "purpose": "The single resting shadow: cards, tank cards in sections, stacked row plates."
+      },
+      {
+        "name": "keyline",
+        "value": "inset 0 0 0 2px #2e2156, inset 0 0 0 3.5px rgb(255 255 255 / 0.95)",
+        "purpose": "Sign keyline on teal plates, active nav tab, current route stop."
+      },
+      {
+        "name": "keyline-band",
+        "value": "inset 0 0 0 3px #2e2156, inset 0 0 0 4.5px rgb(255 255 255 / 0.9)",
+        "purpose": "Wider keyline on sign bands and the KPI sign."
+      },
+      {
+        "name": "keyline-panel",
+        "value": "inset 0 0 0 14px #2e2156, inset 0 0 0 16px rgb(255 255 255 / 0.9)",
+        "purpose": "Desktop sign-in panel."
+      },
+      {
+        "name": "overlay",
+        "value": "0 18px 40px -12px rgb(29 24 56 / 0.35)",
+        "purpose": "Bell and outbox popovers."
+      },
+      {
+        "name": "bottom-bar",
+        "value": "0 -6px 18px -8px rgb(29 24 56 / 0.4)",
+        "purpose": "Phone bottom tab bar."
+      },
+      {
+        "name": "sticky-actions",
+        "value": "0 10px 30px -10px rgb(29 24 56 / 0.35)",
+        "purpose": "Phone sticky action bar on shift close."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px rgb(69 194 177 / 0.35)",
+        "purpose": "Input focus, with Teal Ink border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-ui",
+        "value": "160ms ease-out",
+        "purpose": "Background, colour and border changes on buttons, nav, inputs."
+      },
+      {
+        "name": "press",
+        "value": "transform 120ms ease-out, translateY(1px)",
+        "purpose": "Button active press."
+      },
+      {
+        "name": "gauge-sweep",
+        "value": "stroke-dasharray 400ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Tank gauge fill."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition-duration: 1ms",
+        "purpose": "Applied to everything under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "max-width: 699px",
+        "purpose": "Station tables stack into row plates; sect-m sign bands; route shows current label only."
+      },
+      {
+        "name": "phone",
+        "value": "max-width: 899px",
+        "purpose": "Bottom tab bar, indigo top bar, account sheet, 16px body."
+      }
+    ],
+    "focus": {
+      "value": "3px solid #45c2b1, offset 2px",
+      "purpose": "Global :focus-visible ring."
+    },
+    "rtl": {
+      "languages": {
+        "ar": "rtl",
+        "en": "ltr",
+        "ur": "rtl"
+      },
+      "digits": "Western (latn) in all languages",
+      "rule": "Logical properties; physical asymmetric paddings mirrored under html[dir=rtl]."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default action: indigo sign button.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save reading</button>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-btn{border:0;border-radius:8px;min-height:44px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color 160ms ease-out,transform 120ms ease-out} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px} .ds-btn-primary{background:var(--indigo);color:#fff} .ds-btn-primary:hover{background:var(--indigo-3)}"
+    },
+    {
+      "name": "Go Button",
+      "kind": "button",
+      "refersTo": "button-go",
+      "description": "Forward action on a step: teal with indigo text.",
+      "html": "<button class=\"ds-btn ds-btn-go\">Close shift</button>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-btn{border:0;border-radius:8px;min-height:44px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color 160ms ease-out,transform 120ms ease-out} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px} .ds-btn-go{background:var(--teal);color:var(--indigo)} .ds-btn-go:hover{background:var(--teal-2)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action.",
+      "html": "<button class=\"ds-btn ds-btn-gh\">Cancel</button>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-btn{border:0;border-radius:8px;min-height:44px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color 160ms ease-out,transform 120ms ease-out} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px} .ds-btn-gh{background:var(--card);color:var(--indigo);box-shadow:inset 0 0 0 1.5px var(--line-2)} .ds-btn-gh:hover{background:var(--well)}"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field with teal focus halo.",
+      "html": "<label class=\"ds-f\"><span>Closing reading</span><input class=\"ds-input\" inputmode=\"decimal\" value=\"184,220\"></label>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-f{display:flex;flex-direction:column;gap:5px;max-width:260px} .ds-f span{font-size:13px;color:var(--mut);font-weight:600} .ds-input{font:inherit;font-variant-numeric:tabular-nums;min-height:44px;padding:9px 12px;border:1.5px solid var(--line-2);border-radius:8px;background:#fff;color:var(--ink);caret-color:var(--teal-ink);transition:border-color 160ms ease-out,box-shadow 160ms ease-out} .ds-input:hover{border-color:var(--mut)} .ds-input:focus{outline:none;border-color:var(--teal-ink);box-shadow:0 0 0 3px rgb(69 194 177 / .35)}"
+    },
+    {
+      "name": "Sign Band Section",
+      "kind": "card",
+      "refersTo": "sign-band",
+      "description": "Section heading as an indigo highway-sign band with white keyline over white plates.",
+      "html": "<section class=\"ds-sect\"><h3 class=\"ds-band\">Nozzle readings</h3><div class=\"ds-card\">Row plates sit here.</div></section>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-sect{max-width:420px} .ds-band{display:flex;align-items:center;min-height:44px;margin:0 0 12px;padding:8px 16px;border-radius:10px;background:var(--indigo);color:#fff;font-size:16.5px;font-weight:700;box-shadow:inset 0 0 0 3px var(--indigo),inset 0 0 0 4.5px rgb(255 255 255 / .9)} .ds-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--lift)}"
+    },
+    {
+      "name": "Pump Plate and Status Pills",
+      "kind": "chip",
+      "refersTo": "pump-plate",
+      "description": "Teal pump-number plate with keyline beside status pills.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-plate\">P4</span><span class=\"ds-pill\">Approved</span><span class=\"ds-pill ds-warn\">In transit</span><span class=\"ds-pill ds-ok\">Completed</span><span class=\"ds-pill ds-bad\">Variance</span></div>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .ds-plate{display:inline-grid;place-items:center;min-width:40px;height:30px;padding:0 9px;border-radius:6px;background:var(--teal);color:var(--indigo);font-weight:600;font-size:14px;letter-spacing:.02em;box-shadow:var(--keyline);direction:ltr;font-variant-numeric:tabular-nums} .ds-pill{padding:3px 9px;border-radius:6px;font-size:12.5px;font-weight:600;background:var(--info-soft);color:var(--indigo)} .ds-warn{background:var(--warn-soft);color:var(--warn)} .ds-ok{background:var(--teal-soft);color:var(--teal-ink)} .ds-bad{background:var(--bad-soft);color:var(--bad)}"
+    },
+    {
+      "name": "Route Strip",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "A request's lifecycle as a road of stops; current stop is a teal sign marker.",
+      "html": "<ol class=\"ds-route\"><li class=\"past\"><i></i><span>New</span></li><li class=\"past\"><i></i><span>Approved</span></li><li class=\"here\"><i></i><span>Assigned</span></li><li><i></i><span>In transit</span></li><li><i></i><span>Delivered</span></li><li><i></i><span>Completed</span></li></ol>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-route{list-style:none;display:flex;margin:14px 0;padding:0;max-width:520px} .ds-route li{flex:1 1 0;position:relative;display:grid;justify-items:center;gap:6px;min-width:0} .ds-route li::before{content:'';position:absolute;top:8px;inset-inline-start:50%;width:100%;height:6px;border-radius:3px;background:var(--line)} .ds-route li:last-child::before{display:none} .ds-route li.past::before{background:var(--indigo) repeating-linear-gradient(90deg,transparent 0 6px,rgb(255 255 255 / .85) 6px 11px) center/100% 1.5px no-repeat} .ds-route i{position:relative;z-index:1;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2.5px var(--line-2)} .ds-route li.past i{background:var(--indigo);box-shadow:none} .ds-route li.here i{width:30px;border-radius:6px;background:var(--teal);box-shadow:var(--keyline)} .ds-route span{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%} .ds-route li.here span{color:var(--indigo);font-weight:700}"
+    },
+    {
+      "name": "Tank Gauge",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Tank level as the brand gauge: 270-degree teal ring, indigo needle, level in words below.",
+      "html": "<div class=\"ds-tank\"><div class=\"ds-head\"><span class=\"ds-plate\">T1</span> Diesel</div><svg class=\"ds-g\" viewBox=\"0 0 100 92\"><circle class=\"tr\" cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"188.5 999\" transform=\"rotate(135 50 50)\"/><circle class=\"fl\" cx=\"50\" cy=\"50\" r=\"40\" stroke-dasharray=\"117 999\" transform=\"rotate(135 50 50)\"/><line class=\"nd\" x1=\"50\" y1=\"50\" x2=\"68.4\" y2=\"30.2\"/><circle class=\"hb\" cx=\"50\" cy=\"50\" r=\"5\"/></svg><div class=\"ds-fig\"><b>21,700</b> L &middot; 62%</div></div>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-tank{width:200px;border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;display:grid;gap:4px;background:linear-gradient(var(--well),var(--card) 60%)} .ds-head{display:flex;gap:8px;align-items:center;font-weight:600} .ds-plate{display:inline-grid;place-items:center;min-width:40px;height:30px;padding:0 9px;border-radius:6px;background:var(--teal);color:var(--indigo);font-weight:600;font-size:14px;box-shadow:var(--keyline)} .ds-g{width:132px;margin:4px auto 0;display:block} .ds-g .tr,.ds-g .fl{fill:none;stroke-width:11;stroke-linecap:round} .ds-g .tr{stroke:#e6e3ef} .ds-g .fl{stroke:var(--teal)} .ds-g .nd{stroke:var(--indigo);stroke-width:6} .ds-g .hb{fill:var(--indigo)} .ds-fig{text-align:center;font-size:13px;font-variant-numeric:tabular-nums} .ds-fig b{font-size:20px}"
+    },
+    {
+      "name": "Phone Bottom Tab Bar",
+      "kind": "nav",
+      "refersTo": "nav-tab-active",
+      "description": "Fixed indigo tab bar on phones; active tab is a teal keyline plate.",
+      "html": "<nav class=\"ds-nav\"><button class=\"on\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14\"/><path d=\"M3 20h12M6 9h6\"/><path d=\"M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-3-3\"/></svg><span>Station</span></button><button><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg><span>Shift</span></button><button><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"6\" cy=\"18\" r=\"2.2\"/><circle cx=\"18\" cy=\"6\" r=\"2.2\"/><path d=\"M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8\"/></svg><span>Requests</span></button></nav>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-nav{display:flex;background:var(--indigo);padding:6px;max-width:380px;box-shadow:0 -6px 18px -8px rgb(29 24 56 / .4)} .ds-nav button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:0;border-radius:8px;background:none;color:var(--on-indigo-mut);font:inherit;font-weight:600;font-size:11.5px;cursor:pointer;transition:background-color 160ms ease-out,color 160ms ease-out} .ds-nav button:hover{color:#fff} .ds-nav button:focus-visible{outline:3px solid var(--teal);outline-offset:2px} .ds-nav button.on{background:var(--teal);color:var(--indigo);box-shadow:var(--keyline)}"
+    },
+    {
+      "name": "Stacked Row Plate",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A station table row on a phone: one plate, data-label caption above each figure.",
+      "html": "<div class=\"ds-srow\"><div class=\"ds-lead\"><span class=\"ds-plate\">N3</span> Pump 2 &middot; 91</div><div><small>Previous reading</small><b>184,020</b></div><div><small>Dispensed</small><b>200</b></div></div>",
+      "css": ":host{--indigo:#2e2156;--indigo-2:#3a2c69;--indigo-3:#4b3c82;--on-indigo-mut:#c8c2e3;--teal:#45c2b1;--teal-2:#63d0c1;--teal-ink:#0d7466;--teal-soft:#e2f5f2;--card:#fff;--well:#f7f6fb;--ink:#1d1838;--mut:#5b5775;--line:#dddae8;--line-2:#c9c5da;--bad:#b8321f;--bad-soft:#fcebe8;--warn:#8f5200;--warn-soft:#fff0d2;--info-soft:#ecebf5;--keyline:inset 0 0 0 2px #2e2156,inset 0 0 0 3.5px rgb(255 255 255 / .95);--lift:0 1px 2px rgb(29 24 56 / .06),0 4px 14px -6px rgb(29 24 56 / .12);font-family:'Lexend Deca','Noto Sans Arabic',system-ui,sans-serif;color:var(--ink)} .ds-srow{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px;max-width:340px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--lift)} .ds-lead{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:16px} .ds-plate{display:inline-grid;place-items:center;min-width:40px;height:30px;padding:0 9px;border-radius:6px;background:var(--teal);color:var(--indigo);font-weight:600;font-size:14px;box-shadow:var(--keyline)} .ds-srow small{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:3px} .ds-srow b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Highway Sign",
+    "overview": "The app reads like a Saudi highway sign: deep indigo plates carrying white words, a thin white keyline inset from the plate's edge, and teal for wherever the road goes next. It is built for the forecourt phone in full sun or under canopy lights, so every important thing is a plate you can read at arm's length, and every figure sits in a tabular Latin face that matches the pump meter.\n\nThe ground is white and cool-tinted (indigo-tinged greys, never warm or neutral grey). Indigo carries structure: the shell, the section sign bands, the KPI sign, the primary button. Teal carries motion and the present: the current tab, the current stop on a request's route, the pump and tank number plates, the go button, the stock in a tank gauge. Amber and red appear only when something needs a person: low stock, a variance, a refusal.\n\nThe system refuses the grey admin dashboard with a single orange accent. Arabic, English and Urdu are equal; every rule below is written logically (start/end), and numbers stay in Western digits in all three languages.",
+    "keyCharacteristics": [
+      "Indigo sign plates with an inset white keyline, used for section bands, the KPI sign, the sign-in panel and active markers.",
+      "Teal means go, current and primary; never decoration.",
+      "White plates on a cool lavender-grey ground, one soft lift.",
+      "Lexend Deca for Latin and every number (tabular), Noto Kufi Arabic for Arabic headings, Noto Sans Arabic (Naskh) for Arabic body and all Urdu.",
+      "Phone first: fixed indigo bottom tab bar, stacked table rows as plates, 44px minimum targets (48 to 52px on phone inputs and big actions)."
+    ],
+    "rules": [
+      {
+        "name": "The Go Means Teal Rule",
+        "body": "Teal marks where you are or what moves you forward: the active tab, the current stop, the go action, a pump number. If nothing is current or forward, it is not teal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warnings Are Earned Rule",
+        "body": "Amber and red appear only on states that need a person (low stock, in-progress delivery, variance, refusal, error). Every coloured state also says itself in words (pill text, percentage, data label); colour alone never carries meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meter Digits Rule",
+        "body": "Numbers are Western digits in all three languages (dates use `ar-SA-u-nu-latn` and `ur-PK-u-nu-latn`; quantities use `en-US`). Every figure is wrapped in `.num`: Lexend Deca, tabular, `direction: ltr` and `unicode-bidi: isolate`, so a figure never reorders inside right-to-left text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Naskh for Urdu Rule",
+        "body": "Kufi is for Arabic headings only. Urdu headings and body stay in Noto Sans Arabic.",
+        "section": "typography"
+      },
+      {
+        "name": "The Keyline Rule",
+        "body": "A sign plate is indigo or teal with a white inset keyline, drawn with inset box-shadows so it stays inside the plate's radius. The keyline marks sign-grade elements only: section bands, the KPI sign, pump plates, the active tab, the current stop. Plain cards and pills do not get it.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Resting surfaces share the single lift shadow. Heavier shadows belong only to things that float over content (popovers, the account sheet, the bottom bar, the sticky actions).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use Sign Indigo (#2e2156) for structure (shell, sign bands, KPI sign, primary button) and Go Teal (#45c2b1) only for current, forward and numbered things.",
+      "**Do** put indigo text on teal and white text on indigo; use Teal Ink (#0d7466) when teal must sit on white as text or border.",
+      "**Do** draw sign plates with the inset keyline (`inset 0 0 0 2px #2e2156, inset 0 0 0 3.5px rgb(255 255 255 / 0.95)`), not with a border.",
+      "**Do** wrap every figure in `.num` (Lexend Deca, tabular, LTR isolate) and format with Latin digits in Arabic and Urdu.",
+      "**Do** give every stacked-table cell a `data-label`, and every coloured state a word.",
+      "**Do** keep touch targets at 44px or more, 48 to 52px for phone inputs and primary actions.",
+      "**Do** write layout with logical properties, and mirror any physical asymmetric padding under `html[dir=\"rtl\"]`.",
+      "**Do** set Arabic headings in Noto Kufi Arabic and keep Urdu headings in Noto Sans Arabic."
+    ],
+    "donts": [
+      "**Don't** build a grey admin dashboard with a single orange accent; the palette is indigo and teal on cool white.",
+      "**Don't** use amber or red for decoration or emphasis; they mean low stock, in-progress, variance or refusal.",
+      "**Don't** put white text on teal, or teal text on white at Go Teal (#45c2b1).",
+      "**Don't** add a keyline to plain cards, pills or inputs; it marks sign-grade plates only.",
+      "**Don't** stack heavier shadows on resting plates; the lift is the only resting shadow.",
+      "**Don't** use Eastern Arabic digits or let a figure inherit RTL direction.",
+      "**Don't** use an icon package or emoji icons; extend the 24px, 1.8-stroke set in `brand.tsx`."
+    ]
+  }
+}
