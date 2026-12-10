@@ -325,6 +325,23 @@ const strings = {
   n_tank_variance: ["فرق مخزون في وردية مغلقة", "A stock variance in a closed shift"],
   n_correction_requested: ["طلبت محطة تصحيح وردية", "A station asked for a shift correction"],
   n_shift_corrected: ["صُحّحت وردية لمحطتك", "A shift of your station was corrected"],
+  tabShifts: ["الورديات المغلقة", "Closed shifts"],
+  correct: ["تصحيح", "Correct"],
+  correctionRequests: ["طلبات التصحيح", "Correction requests"],
+  open: ["فتح", "Open"],
+  dayLocked: ["اليوم مقفل", "Day locked"],
+  dayOpen: ["اليوم مفتوح للتصحيح", "Day open for corrections"],
+  lockDayStation: ["قفل اليوم لهذه المحطة", "Lock this day for this station"],
+  lockDayAll: ["قفل اليوم لكل المحطات", "Lock this day for all stations"],
+  noClosedShifts: ["لا توجد ورديات مغلقة في هذا اليوم", "No closed shifts on this day"],
+  attendantsLabel: ["عمال الوردية", "Attendants"],
+  newValue: ["القيمة الصحيحة", "Correct value"],
+  requestCorrection: [
+    "اطلب تصحيحًا من الإدارة (اكتب ما الخطأ)",
+    "Ask Management for a correction (say what is wrong)",
+  ],
+  correctionRequested: ["أُرسل طلب التصحيح للإدارة", "Correction request sent to Management"],
+  day_locked: ["هذا اليوم مقفل", "This day is locked"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof strings;

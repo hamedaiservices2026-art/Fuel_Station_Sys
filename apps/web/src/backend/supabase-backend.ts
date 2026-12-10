@@ -4,6 +4,9 @@ import type { Outcome } from "@okten/gateway";
 import type {
   Backend,
   Catalog,
+  ClosedShiftRecord,
+  CorrectionRequestRow,
+  DayLockRow,
   JobView,
   Notice,
   OpenShift,
@@ -395,6 +398,135 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
           .eq("id", data.user?.id ?? ""),
       ) as Row[];
       must(await table.insert({ ...values, org_id: me[0]?.org_id }));
+    },
+    async closedShifts(stationId, from, to): Promise<ClosedShiftRecord[]> {
+      const shifts = must(
+        await sb
+          .from("shifts")
+          .select("*")
+          .eq("station_id", stationId)
+          .gte("business_date", from)
+          .lte("business_date", to)
+          .order("starts_at"),
+      ) as Row[];
+      if (shifts.length === 0) return [];
+      const ids = shifts.map((s) => String(s.id));
+      const [readings, dips, takings, prices, tanks, nozzles] = await Promise.all([
+        sb.from("effective_nozzle_readings").select("*").in("shift_id", ids),
+        sb.from("effective_tank_dips").select("*").in("shift_id", ids),
+        sb.from("office_shift_takings").select("*").in("shift_id", ids),
+        sb.from("shift_prices").select("*").in("shift_id", ids),
+        sb.from("tanks").select("id, product_id, capacity_litres").eq("station_id", stationId),
+        sb.from("nozzles").select("id, tank_id").eq("station_id", stationId),
+      ]).then((results) => results.map((r) => (must(r) ?? []) as Row[]));
+      const of = (rows: Row[] | undefined, shiftId: string) =>
+        (rows ?? []).filter((r) => String(r.shift_id) === shiftId);
+      const tankOf = new Map((nozzles ?? []).map((n) => [String(n.id), String(n.tank_id)]));
+      const tankRow = new Map((tanks ?? []).map((k) => [String(k.id), k]));
+      const office = (prices ?? []).length > 0;
+      return shifts.map((s) => {
+        const id = String(s.id);
+        const start = new Date(String(s.starts_at));
+        const tankRows = of(dips, id);
+        return {
+          id,
+          stationId,
+          businessDate: String(s.business_date),
+          shift: s.shift as shiftClose.ShiftKind,
+          closedAt: new Date(String(s.closed_at)),
+          hasMoney: office,
+          draft: {
+            attendantNames: (s.attendant_names as string[] | null) ?? [],
+            readings: of(readings, id).map((r) => ({
+              nozzleId: String(r.nozzle_id),
+              current: Number(r.current),
+              photoPath: str(r.photo_path),
+            })),
+            dips: tankRows.map((d) => ({ tankId: String(d.tank_id), dip: Number(d.dip) })),
+            takings: of(takings, id)
+              .filter((t) => t.amount_halalas !== null)
+              .map((t) => ({
+                methodId: String(t.method_id),
+                amountHalalas: Number(t.amount_halalas),
+              })),
+          },
+          context: {
+            shiftId: id,
+            start,
+            end: new Date(String(s.ends_at)),
+            alreadyClosed: false,
+            nozzles: of(readings, id).map((r) => ({
+              id: String(r.nozzle_id),
+              tankId: tankOf.get(String(r.nozzle_id)) ?? "",
+              previous: Number(r.previous),
+            })),
+            tanks: tankRows.map((d) => {
+              const k = tankRow.get(String(d.tank_id));
+              return {
+                id: String(d.tank_id),
+                productId: String(k?.product_id ?? ""),
+                capacityLitres: Number(k?.capacity_litres ?? 0),
+                opening: Number(d.opening),
+              };
+            }),
+            receipts: tankRows
+              .filter((d) => Number(d.received) > 0)
+              .map((d) => ({ tankId: String(d.tank_id), litres: Number(d.received), at: start })),
+            prices: of(prices, id).map((p) => ({
+              productId: String(p.product_id),
+              priceHalalas: Number(p.price_halalas),
+              validFrom: start,
+            })),
+            limits: shiftClose.DEFAULT_SHIFT_LIMITS,
+          },
+        };
+      });
+    },
+    async correctionRequests(): Promise<CorrectionRequestRow[]> {
+      const rows = must(
+        await sb
+          .from("correction_requests")
+          .select("*, shifts(station_id, business_date, shift)")
+          .order("requested_at", { ascending: false })
+          .limit(200),
+      ) as Row[];
+      return rows.map((r) => {
+        const s = (r.shifts ?? {}) as Row;
+        return {
+          id: String(r.id),
+          shiftId: String(r.shift_id),
+          stationId: String(s.station_id),
+          businessDate: String(s.business_date),
+          shift: s.shift as shiftClose.ShiftKind,
+          note: String(r.note),
+          requestedAt: new Date(String(r.requested_at)),
+          done: r.correction_id !== null,
+        };
+      });
+    },
+    async dayLocks(): Promise<DayLockRow[]> {
+      const rows = must(await sb.from("day_locks").select("station_id, business_date")) as Row[];
+      return rows.map((r) => ({
+        stationId: str(r.station_id),
+        businessDate: String(r.business_date),
+      }));
+    },
+    async lockDay(lock) {
+      const { data } = await sb.auth.getUser();
+      const me = must(
+        await sb
+          .from("profiles")
+          .select("org_id")
+          .eq("id", data.user?.id ?? ""),
+      ) as Row[];
+      must(
+        await sb.from("day_locks").insert({
+          org_id: me[0]?.org_id,
+          station_id: lock.stationId,
+          business_date: lock.businessDate,
+          locked_by: data.user?.id,
+        }),
+      );
     },
     async notifications(): Promise<Notice[]> {
       const rows = must(

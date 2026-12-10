@@ -17,6 +17,9 @@ import { emailOf, type NewProfile, type UserStore } from "@okten/gateway";
 import type {
   Backend,
   Catalog,
+  ClosedShiftRecord,
+  CorrectionRequestRow,
+  DayLockRow,
   JobView,
   Notice,
   OpenShift,
@@ -36,11 +39,13 @@ import {
 } from "./seed";
 
 const ORG = "00000000-0000-0000-0000-000000000001";
-const CALENDAR: ledger.DayCalendar = { morningStart: "06:00", lockedDays: new Set<string>() };
 /** A carrier job is open, and its Job link works, until delivery or the job ends. */
 const OPEN_JOB = new Set(["assigned", "accepted", "in_transit"]);
 
-type ClosedShift = Pick<ShiftWrite, "stationId" | "businessDate" | "shift" | "context" | "closed">;
+type ClosedShift = Pick<
+  ShiftWrite,
+  "stationId" | "businessDate" | "shift" | "context" | "closed" | "draft"
+> & { closedAt: Date };
 
 /**
  * The demo backend: the real Command gateway and domain code, run in the browser over in-memory
@@ -48,6 +53,8 @@ type ClosedShift = Pick<ShiftWrite, "stationId" | "businessDate" | "shift" | "co
  * at the start of the shift before the current one, so there is a shift ready to close.
  */
 export function createDemoBackend(clock: { now(): Date } = { now: () => new Date() }): Backend {
+  const lockedDays = new Set<string>();
+  const CALENDAR: ledger.DayCalendar = { morningStart: "06:00", lockedDays };
   // Settings, editable in the demo: every list the app reads is rebuilt from these after a save.
   const settings: SettingsData = {
     regions: structuredClone(regionRows),
@@ -156,6 +163,8 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
   const goLiveAt = shiftClose.shiftHours(first.businessDate, first.shift, times).start;
 
   const closedShifts: ClosedShift[] = [];
+  const correctionRequests: CorrectionRequestRow[] = [];
+  const dayLocks: DayLockRow[] = [];
   const countedReceipts = new Set<string>();
   const drafts = new Map<string, shiftClose.ShiftDraft>();
   const shiftMovements: ShiftWrite["movements"] = [];
@@ -235,7 +244,7 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
       };
     },
     async commitShift(write) {
-      closedShifts.push(write);
+      closedShifts.push({ ...structuredClone(write), closedAt: clock.now() });
       for (const { request } of store.requests.values()) {
         const at = request.receipt?.dipAfterAt;
         if (request.deliveryStationId === write.stationId && at && at < write.context.end)
@@ -258,20 +267,71 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
       store.outcomes.set(write.commandId, write.outcome);
       return "committed";
     },
-    // Go-live and corrections are not part of the demo yet.
+    // Every demo station is live already, so go-live is not part of the demo.
     async loadGoLiveSetup() {
-      return null;
-    },
-    async loadClosedShift() {
       return null;
     },
     async commitGoLive() {
       return "conflict";
     },
-    async commitCorrection() {
-      return "conflict";
+    async loadClosedShift(_org, shiftId) {
+      const s = closedShifts.find((x) => x.context.shiftId === shiftId);
+      return s
+        ? {
+            inputs: structuredClone({
+              draft: s.draft,
+              context: { ...s.context, alreadyClosed: true },
+            }),
+            stationId: s.stationId,
+            businessDate: s.businessDate,
+            shift: s.shift,
+            calendar: CALENDAR,
+          }
+        : null;
+    },
+    async commitCorrection(write) {
+      const s = closedShifts.find((x) => x.context.shiftId === write.values[0]?.shiftId);
+      if (!s) return "conflict";
+      for (const v of write.values) {
+        if (v.kind === "current") {
+          const r = s.draft.readings.find((x) => x.nozzleId === v.refId);
+          if (r) r.current = v.value;
+        } else if (v.kind === "previous") {
+          const n = s.context.nozzles.find((x) => x.id === v.refId);
+          if (n) n.previous = v.value;
+        } else if (v.kind === "dip") {
+          const d = s.draft.dips.find((x) => x.tankId === v.refId);
+          if (d) d.dip = v.value;
+        } else if (v.kind === "opening") {
+          const k = s.context.tanks.find((x) => x.id === v.refId);
+          if (k) k.opening = v.value;
+        } else {
+          const t = s.draft.takings.find((x) => x.methodId === v.refId);
+          if (t) t.amountHalalas = v.value;
+          else s.draft.takings.push({ methodId: v.refId, amountHalalas: v.value });
+        }
+      }
+      shiftMovements.push(...write.movements);
+      if (write.correctionRequestId) {
+        const request = correctionRequests.find((r) => r.id === write.correctionRequestId);
+        if (request) request.done = true;
+      }
+      store.outcomes.set(write.commandId, write.outcome);
+      return "committed";
     },
     async commitCorrectionRequest(write) {
+      const s = closedShifts.find((x) => x.context.shiftId === write.shiftId);
+      if (s)
+        correctionRequests.push({
+          id: write.correctionRequestId,
+          shiftId: write.shiftId,
+          stationId: s.stationId,
+          businessDate: s.businessDate,
+          shift: s.shift,
+          note: write.note,
+          requestedAt: clock.now(),
+          done: false,
+        });
       store.outcomes.set(write.commandId, write.outcome);
       return "committed";
     },
@@ -513,6 +573,44 @@ export function createDemoBackend(clock: { now(): Date } = { now: () => new Date
         list.push({ ...structuredClone(row), id: crypto.randomUUID() });
       }
       rebuild();
+    },
+    async closedShifts(stationId, from, to): Promise<ClosedShiftRecord[]> {
+      const office = signedIn?.role !== "station_supervisor";
+      return closedShifts
+        .filter((s) => s.stationId === stationId && s.businessDate >= from && s.businessDate <= to)
+        .sort((a, b) => a.context.start.getTime() - b.context.start.getTime())
+        .map((s) => {
+          const copy = structuredClone(s);
+          return {
+            id: copy.context.shiftId,
+            stationId: copy.stationId,
+            businessDate: copy.businessDate,
+            shift: copy.shift,
+            closedAt: copy.closedAt,
+            hasMoney: office,
+            draft: office ? copy.draft : { ...copy.draft, takings: [] },
+            context: {
+              ...copy.context,
+              alreadyClosed: false,
+              prices: office ? copy.context.prices : [],
+            },
+          };
+        });
+    },
+    async correctionRequests() {
+      const me = signedIn;
+      return correctionRequests
+        .filter((r) => me?.role !== "station_supervisor" || r.stationId === me.stationId)
+        .map((r) => ({ ...r }))
+        .reverse();
+    },
+    async dayLocks() {
+      return dayLocks.map((l) => ({ ...l }));
+    },
+    async lockDay(lock) {
+      if (signedIn?.role !== "management") throw new Error("Only Management locks days");
+      dayLocks.push({ ...lock });
+      if (lock.stationId === null) lockedDays.add(lock.businessDate);
     },
     async notifications(): Promise<Notice[]> {
       const me = signedIn;

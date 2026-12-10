@@ -134,6 +134,57 @@ describe("demo backend", () => {
     expect(stock.map((s) => s.litres)).toEqual(open.context.tanks.map((t) => t.opening - 200));
   });
 
+  it("shows a closed shift, takes a station's correction request, and lets Management correct it", async () => {
+    const backend = createDemoBackend({ now: () => NOW });
+    await backend.signIn("ST-002", DEMO_PASSWORD);
+    const stationId = need(catalog.stations[1]).id;
+    const open = await backend.openShift(stationId);
+    const tank = need(open.context.tanks[0]);
+    await backend.send("CloseShift", {
+      shiftId: open.context.shiftId,
+      stationId,
+      businessDate: open.businessDate,
+      shift: open.shift,
+      attendantNames: ["Yousef"],
+      readings: open.context.nozzles.map((n) => ({
+        nozzleId: n.id,
+        current: n.previous + 100,
+        photoPath: "demo/p.jpg",
+      })),
+      dips: open.context.tanks.map((t) => ({ tankId: t.id, dip: t.opening - 200 })),
+      takings: [{ methodId: need(catalog.paymentMethods[0]).id, amountHalalas: 180_400 }],
+    });
+    const [mine] = await backend.closedShifts(stationId, "2026-12-09", "2026-12-09");
+    expect(mine).toMatchObject({ hasMoney: false, draft: { takings: [] } });
+    expect(
+      await backend.send("RequestCorrection", {
+        correctionRequestId: crypto.randomUUID(),
+        shiftId: need(mine).id,
+        note: "Tank T1 dip was 100 L more",
+      }),
+    ).toMatchObject(ok);
+
+    await backend.signIn("ADM-1", DEMO_PASSWORD);
+    const [request] = await backend.correctionRequests();
+    expect(request).toMatchObject({ shiftId: need(mine).id, done: false });
+    expect(
+      await backend.send("CorrectShift", {
+        correctionId: crypto.randomUUID(),
+        shiftId: need(mine).id,
+        change: { kind: "dip", tankId: tank.id, dip: tank.opening - 100 },
+        reason: "Station's request",
+        correctionRequestId: need(request).id,
+      }),
+    ).toMatchObject(ok);
+    const [corrected] = await backend.closedShifts(stationId, "2026-12-09", "2026-12-09");
+    expect(corrected?.hasMoney).toBe(true);
+    expect(corrected?.draft.dips.find((d) => d.tankId === tank.id)?.dip).toBe(tank.opening - 100);
+    expect((await backend.correctionRequests())[0]?.done).toBe(true);
+
+    await backend.lockDay({ stationId: null, businessDate: "2026-12-09" });
+    expect(await backend.dayLocks()).toEqual([{ stationId: null, businessDate: "2026-12-09" }]);
+  });
+
   it("lets Management add a station with a tank and nozzle, and an account that can sign in", async () => {
     const backend = createDemoBackend({ now: () => NOW });
     await backend.signIn("ADM-1", DEMO_PASSWORD);

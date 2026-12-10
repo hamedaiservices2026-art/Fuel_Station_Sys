@@ -94,6 +94,39 @@ export interface TankStock {
   litres: number;
 }
 
+/**
+ * A closed shift as its effective figures stand now (corrections applied): what was typed and
+ * what it was closed against, so the screens recompute it with the domain's evaluateShift.
+ */
+export interface ClosedShiftRecord {
+  id: string;
+  stationId: string;
+  businessDate: string;
+  shift: shiftClose.ShiftKind;
+  closedAt: Date;
+  draft: shiftClose.ShiftDraft;
+  context: shiftClose.ShiftContext;
+  /** False for station supervisors: a closed shift's SAR is office-only. */
+  hasMoney: boolean;
+}
+
+export interface CorrectionRequestRow {
+  id: string;
+  shiftId: string;
+  stationId: string;
+  businessDate: string;
+  shift: shiftClose.ShiftKind;
+  note: string;
+  requestedAt: Date;
+  done: boolean;
+}
+
+/** A Business day Management locked by hand; a null station locks every station. */
+export interface DayLockRow {
+  stationId: string | null;
+  businessDate: string;
+}
+
 /** Something that happened for this user, newest first. `ref` is the request or shift it is about. */
 export interface Notice {
   id: string;
@@ -199,6 +232,12 @@ export interface Backend {
    * security, not commands: the database lets only Management write them, and audits every change.
    */
   saveSetting<K extends SettingKind>(kind: K, row: SettingRows[K] & { id?: string }): Promise<void>;
+  /** Closed shifts of a station between two Business days, inclusive, oldest first. */
+  closedShifts(stationId: string, from: string, to: string): Promise<ClosedShiftRecord[]>;
+  correctionRequests(): Promise<CorrectionRequestRow[]>;
+  dayLocks(): Promise<DayLockRow[]>;
+  /** Lock a Business day by hand (Management, under row-level security). */
+  lockDay(lock: DayLockRow): Promise<void>;
   /** The signed-in user's notifications, newest first (the last 100). */
   notifications(): Promise<Notice[]>;
   /** Mark these of the user's notifications read. */

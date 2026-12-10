@@ -7,6 +7,7 @@ import { OfficeForms } from "../features/requests/OfficeForms";
 import { RequestList } from "../features/requests/RequestList";
 import { GoLiveForm, useGoLiveAt } from "../features/settings/GoLivePanel";
 import { SettingsPage } from "../features/settings/SettingsPage";
+import { ShiftsPage } from "../features/shifts/ShiftsPage";
 import { ShiftClosePage } from "../features/shift-close/ShiftClosePage";
 import { RaiseRequestForm } from "../features/station/RaiseRequestForm";
 import { StockPanel } from "../features/station/StockPanel";
@@ -37,9 +38,9 @@ export function App() {
 }
 
 const TABS: Record<Profile["role"], string[]> = {
-  station_supervisor: ["tabStation", "tabShift"],
-  movement_supervisor: ["tabRequests"],
-  management: ["tabRequests", "tabSettings"],
+  station_supervisor: ["tabStation", "tabShift", "tabShifts"],
+  movement_supervisor: ["tabRequests", "tabShifts"],
+  management: ["tabRequests", "tabShifts", "tabSettings"],
   dispatcher: ["tabJobs"],
 };
 
@@ -99,6 +100,8 @@ function Shell({ me }: { me: Profile }) {
             <SettingsPage />
           ) : !catalog.data || !requests.data ? (
             <p className="mut">{t("loading")}</p>
+          ) : tab === "tabShifts" ? (
+            <ShiftsPage me={me} catalog={catalog.data} />
           ) : tab === "tabShift" && me.stationId ? (
             <ShiftTab stationId={me.stationId} />
           ) : (
