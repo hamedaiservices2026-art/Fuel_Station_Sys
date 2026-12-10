@@ -1,0 +1,237 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type Lang = "ar" | "en";
+
+// Words follow GLOSSARY.md in both languages.
+const strings = {
+  appName: ["أوكتن | تشغيل الوقود", "OKTEN | Fuel operations"],
+  signIn: ["تسجيل الدخول", "Sign in"],
+  signOut: ["خروج", "Sign out"],
+  userCode: ["رمز المستخدم", "User code"],
+  password: ["كلمة المرور", "Password"],
+  wrongSignIn: ["الرمز أو كلمة المرور غير صحيحة", "Wrong code or password"],
+  demoBanner: [
+    "نسخة تجريبية: البيانات داخل المتصفح ولا تُحفظ. كلمة المرور لكل الحسابات: okten-demo",
+    "Demo: data lives in this browser and is not saved. Password for every account: okten-demo",
+  ],
+  demoAccounts: ["حسابات تجريبية", "Demo accounts"],
+  language: ["English", "العربية"],
+  loading: ["جارٍ التحميل…", "Loading…"],
+  save: ["حفظ", "Save"],
+  send: ["إرسال", "Send"],
+  cancel: ["إلغاء", "Cancel"],
+  back: ["رجوع", "Back"],
+  done: ["تم", "Done"],
+  refused: ["تعذّر التنفيذ", "Could not do that"],
+  litres: ["لتر", "L"],
+  sar: ["ر.س", "SAR"],
+  // Roles
+  management: ["الإدارة", "Management"],
+  movement_supervisor: ["مشرف الحركة", "Movement supervisor"],
+  station_supervisor: ["مشرف المحطة", "Station supervisor"],
+  dispatcher: ["منسق شركة النقل", "Dispatcher"],
+  // Tabs
+  tabStation: ["المخزون والطلبات", "Stock and requests"],
+  tabShift: ["إغلاق الوردية", "Shift close"],
+  tabRequests: ["طلبات الوقود", "Fuel requests"],
+  tabJobs: ["مهام النقل", "Carrier jobs"],
+  // Requests
+  fuelRequest: ["طلب وقود", "Fuel request"],
+  newRequest: ["طلب وقود جديد", "New fuel request"],
+  product: ["المنتج", "Product"],
+  litresPerLoad: ["الكمية لكل حمولة", "Litres per load"],
+  loads: ["عدد الحمولات", "Loads"],
+  currentBalance: ["الرصيد الحالي", "Current balance"],
+  neededBy: ["مطلوب قبل", "Needed by"],
+  notes: ["ملاحظات", "Notes"],
+  raise: ["إرسال الطلب", "Send request"],
+  noRequests: ["لا توجد طلبات", "No requests"],
+  needsYou: ["بانتظارك", "Waiting for you"],
+  inProgress: ["قيد التنفيذ", "In progress"],
+  finished: ["منتهية", "Finished"],
+  requestedLitres: ["الكمية المطلوبة", "Requested litres"],
+  bookedLitres: ["الكمية المحجوزة", "Booked litres"],
+  loadedLitres: ["الكمية المحمّلة", "Loaded litres"],
+  deliveredLitres: ["الكمية المسلّمة", "Delivered litres"],
+  receivedLitres: ["الكمية المستلمة", "Received litres"],
+  deliveryVariance: ["فرق التسليم", "Delivery variance"],
+  deliveryStation: ["محطة التسليم", "Delivery station"],
+  carrier: ["شركة النقل", "Carrier"],
+  driver: ["السائق", "Driver"],
+  plate: ["رقم اللوحة", "Plate"],
+  mobile: ["الجوال", "Mobile"],
+  bookingNo: ["رقم حجز أرامكو", "Aramco booking no."],
+  radNo: ["رقم الرد", "Rad no."],
+  dueAt: ["موعد التسليم المستحق", "Due time"],
+  reason: ["السبب", "Reason"],
+  // Actions
+  Take: ["استلام الطلب", "Take"],
+  Approve: ["اعتماد", "Approve"],
+  Reject: ["رفض", "Reject"],
+  Cancel: ["إلغاء الطلب", "Cancel request"],
+  Book: ["حجز أرامكو وتعيين شركة النقل", "Book Aramco and assign carrier"],
+  SwapCarrier: ["تغيير شركة النقل", "Swap carrier"],
+  CarrierAccept: ["قبول المهمة", "Accept job"],
+  CarrierReject: ["رفض المهمة", "Reject job"],
+  Rebook: ["إعادة الحجز", "Rebook"],
+  ConfirmReceipt: ["تأكيد الاستلام", "Confirm receipt"],
+  CloseVariance: ["إغلاق فرق التسليم", "Close variance"],
+  IssueJobLink: ["إرسال رابط المهمة للسائق", "Send job link to driver"],
+  RecordLoaded: ["تسجيل التحميل", "Record loading"],
+  CheckQr: ["تأكيد رمز المحطة", "Check station QR"],
+  SkipQr: ["تجاوز الرمز", "Skip QR"],
+  RecordDelivered: ["تسجيل التسليم", "Record delivery"],
+  RecordNotDelivered: ["لم يُسلَّم", "Not delivered"],
+  reviewNote: ["ملاحظة المراجعة", "Review note"],
+  linkReady: ["رابط المهمة جاهز. أرسله للسائق:", "Job link ready. Send it to the driver:"],
+  shareWhatsApp: ["مشاركة عبر واتساب", "Share on WhatsApp"],
+  copy: ["نسخ", "Copy"],
+  // Statuses
+  new: ["جديد", "New"],
+  taken: ["قيد المراجعة", "Taken"],
+  approved: ["معتمد", "Approved"],
+  rejected: ["مرفوض", "Rejected"],
+  assigned: ["بانتظار شركة النقل", "Assigned"],
+  accepted: ["مقبول", "Accepted"],
+  in_transit: ["في الطريق", "In transit"],
+  delivered: ["بانتظار تأكيد المحطة", "Delivered"],
+  not_delivered: ["لم يُسلَّم", "Not delivered"],
+  completed: ["مكتمل", "Completed"],
+  variance: ["فرق تسليم", "Variance"],
+  cancelled: ["ملغى", "Cancelled"],
+  // Not delivered reasons
+  station_closed: ["المحطة مغلقة", "Station closed"],
+  no_tank_capacity: ["لا توجد سعة في الخزان", "No tank capacity"],
+  truck_breakdown: ["عطل الشاحنة", "Truck breakdown"],
+  aramco_loading_delay: ["تأخير التحميل في أرامكو", "Aramco loading delay"],
+  station_refused: ["رفض المحطة", "Station refused"],
+  other: ["أخرى", "Other"],
+  // Stock and receipt
+  stock: ["المخزون", "Stock"],
+  tank: ["الخزان", "Tank"],
+  capacity: ["السعة", "Capacity"],
+  dipBefore: ["القياس قبل التفريغ", "Dip before unloading"],
+  dipAfter: ["القياس بعد التفريغ", "Dip after unloading"],
+  // Shift close
+  shift: ["الوردية", "Shift"],
+  morning: ["الصباحية", "Morning"],
+  night: ["المسائية", "Night"],
+  businessDay: ["يوم العمل", "Business day"],
+  attendants: ["عمال الوردية (افصل بفاصلة)", "Attendants (comma separated)"],
+  nozzle: ["المسدس", "Nozzle"],
+  pump: ["طلمبة", "Pump"],
+  previousReading: ["القراءة السابقة", "Previous reading"],
+  currentReading: ["القراءة الحالية", "Current reading"],
+  photo: ["صورة العداد", "Meter photo"],
+  dispensed: ["المصروف", "Dispensed"],
+  dip: ["قياس الخزان", "Dip"],
+  opening: ["الافتتاحي", "Opening"],
+  received: ["المستلم", "Received"],
+  book: ["الدفتري", "Book"],
+  stockVariance: ["فرق المخزون", "Stock variance"],
+  takings: ["المتحصلات", "Takings"],
+  nozzleSales: ["مبيعات المسدسات", "Nozzle sales"],
+  cashGap: ["فرق النقدية", "Cash gap"],
+  vat: ["ضريبة القيمة المضافة", "VAT"],
+  saveDraft: ["حفظ المسودة", "Save draft"],
+  closeShift: ["إغلاق الوردية", "Close shift"],
+  draftSaved: ["تم حفظ المسودة", "Draft saved"],
+  shiftClosed: ["تم إغلاق الوردية", "Shift closed"],
+  blockers: ["قبل الإغلاق", "Before closing"],
+  unusual: ["قراءة غير معتادة", "Unusual reading"],
+  // Blocker codes
+  missing_reading: ["قراءة ناقصة", "Missing reading"],
+  invalid_reading: ["قراءة غير صحيحة", "Invalid reading"],
+  missing_photo: ["صورة العداد ناقصة", "Missing meter photo"],
+  reading_below_previous: ["القراءة أقل من السابقة", "Reading below previous"],
+  missing_dip: ["قياس ناقص", "Missing dip"],
+  invalid_dip: ["قياس غير صحيح", "Invalid dip"],
+  dip_above_capacity: ["القياس أكبر من سعة الخزان", "Dip above tank capacity"],
+  no_price: ["لا يوجد سعر", "No price"],
+  invalid_takings: ["متحصلات غير صحيحة", "Invalid takings"],
+  already_closed: ["الوردية مغلقة", "Shift already closed"],
+  // Refusal codes from the gateway
+  over_capacity: [
+    "الكمية أكبر من المساحة الفارغة في خزانات المنتج",
+    "More than the free space in the product's tanks",
+  ],
+  no_tank_for_product: [
+    "لا يوجد خزان لهذا المنتج في المحطة",
+    "The station has no tank for this product",
+  ],
+  not_permitted: ["غير مسموح لك بهذه الخطوة", "You may not do this"],
+  invalid_input: ["بيانات غير مكتملة أو غير صحيحة", "Missing or wrong details"],
+  invalid_payload: ["بيانات غير مكتملة أو غير صحيحة", "Missing or wrong details"],
+  not_allowed_in_status: [
+    "لا يمكن في حالة الطلب الحالية",
+    "Not possible in the request's current status",
+  ],
+  wrong_station: ["رمز محطة مختلفة", "This is another station's code"],
+  not_found: ["غير موجود", "Not found"],
+  conflict: ["غيّر شخص آخر هذا للتو، أعد المحاولة", "Someone else just changed this; try again"],
+  unauthenticated: ["سجّل الدخول مرة أخرى", "Sign in again"],
+  shift_blocked: ["الوردية غير مكتملة", "The shift is not complete"],
+  previous_shift_open: ["أغلق الوردية السابقة أولًا", "Close the shift before this one first"],
+  shift_not_started: ["لم تبدأ هذه الوردية بعد", "This shift has not started yet"],
+  // Job link
+  jobLink: ["رابط المهمة", "Job link"],
+  linkInvalid: [
+    "الرابط غير صالح أو انتهت المهمة. اطلب رابطًا جديدًا من منسق شركة النقل.",
+    "This link is not valid or the job has ended. Ask your dispatcher for a new link.",
+  ],
+  stationQr: ["رمز المحطة", "Station QR code"],
+  deliveryNote: ["صورة سند التسليم", "Delivery note photo"],
+  jobFinished: ["تم تسجيل التسليم. شكرًا.", "Delivery recorded. Thank you."],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type StringKey = keyof typeof strings;
+
+const LangContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>({
+  lang: "ar",
+  setLang: () => undefined,
+});
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState<Lang>(() =>
+    localStorage.getItem("okten.lang") === "en" ? "en" : "ar",
+  );
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    localStorage.setItem("okten.lang", lang);
+  }, [lang]);
+  return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;
+}
+
+export function useLang() {
+  return useContext(LangContext);
+}
+
+/** Translate a key; unknown keys (such as a server refusal code) come back as they are. */
+export function useT() {
+  const { lang } = useLang();
+  return (key: string) => {
+    const pair = (strings as Record<string, readonly [string, string]>)[key];
+    return pair ? pair[lang === "ar" ? 0 : 1] : key;
+  };
+}
+
+/** Numbers stay Western digits in both languages, as on the prototype and the meters. */
+export const fmtLitres = (n: number) => n.toLocaleString("en-US");
+export const fmtSar = (halalas: number) =>
+  (halalas / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmtTime = (at: Date) =>
+  at.toLocaleString("en-GB", {
+    timeZone: "Asia/Riyadh",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** The Arabic or English name of a catalog row. */
+export function useName() {
+  const { lang } = useLang();
+  return (row: { nameAr: string; nameEn: string } | undefined | null) =>
+    row ? (lang === "ar" ? row.nameAr : row.nameEn) : "";
+}

@@ -1,0 +1,260 @@
+import { useState } from "react";
+import { fuelRequest } from "@okten/domain";
+import type { Catalog, Profile, RequestRow } from "../../backend/types";
+import { useCommand } from "../../app/backend-context";
+import { fmtLitres, fmtTime, useName, useT } from "../../app/i18n";
+import { Field, Num, RefusalNote, StatusPill } from "../../app/ui";
+import { actionsFor } from "./actions";
+import { ConfirmReceiptForm } from "./ConfirmReceiptForm";
+import { JobLinkIssuer } from "./JobLinkIssuer";
+
+type FieldSpec =
+  | { name: string; label: string; kind: "text" | "optional" }
+  | { name: string; label: string; kind: "number"; initial?: number }
+  | { name: string; label: string; kind: "select"; options: { value: string; label: string }[] };
+
+/** One request: what it is, where it stands, and the buttons the user may press. */
+export function RequestCard({
+  request: r,
+  me,
+  catalog,
+}: {
+  request: RequestRow;
+  me: Profile;
+  catalog: Catalog;
+}) {
+  const t = useT();
+  const name = useName();
+  const [open, setOpen] = useState<string | null>(null);
+  const command = useCommand();
+  const product = catalog.products.find((p) => p.id === r.productId);
+  const station = catalog.stations.find((s) => s.id === r.deliveryStationId);
+  const carrier = catalog.carriers.find((c) => c.id === r.job?.carrierId);
+  const actions = actionsFor(r, me);
+
+  const carriers = catalog.carriers.map((c) => ({ value: c.id, label: name(c) }));
+  const specs: Record<string, FieldSpec[]> = {
+    Reject: [{ name: "reason", label: t("reason"), kind: "text" }],
+    Cancel: [{ name: "reason", label: t("reason"), kind: "optional" }],
+    Book: [
+      { name: "bookingNo", label: t("bookingNo"), kind: "text" },
+      { name: "radNo", label: t("radNo"), kind: "optional" },
+      {
+        name: "bookedLitres",
+        label: t("bookedLitres"),
+        kind: "number",
+        initial: r.requestedLitres,
+      },
+      { name: "carrierId", label: t("carrier"), kind: "select", options: carriers },
+    ],
+    SwapCarrier: [{ name: "carrierId", label: t("carrier"), kind: "select", options: carriers }],
+    CarrierAccept: [
+      { name: "driverName", label: t("driver"), kind: "text" },
+      { name: "plate", label: t("plate"), kind: "text" },
+      { name: "driverMobile", label: t("mobile"), kind: "text" },
+    ],
+    CarrierReject: [{ name: "reason", label: t("reason"), kind: "text" }],
+    CloseVariance: [{ name: "reviewNote", label: t("reviewNote"), kind: "text" }],
+    SkipQr: [{ name: "plate", label: t("plate"), kind: "text" }],
+    RecordNotDelivered: [
+      {
+        name: "reason",
+        label: t("reason"),
+        kind: "select",
+        options: fuelRequest.NOT_DELIVERED_REASONS.map((x) => ({ value: x, label: t(x) })),
+      },
+      { name: "note", label: t("notes"), kind: "optional" },
+    ],
+  };
+
+  const run = async (type: string, payload: object) => {
+    const outcome = await command.send(type, { requestId: r.id, ...payload });
+    if (outcome.status === "accepted") setOpen(null);
+  };
+
+  return (
+    <div className="card" data-testid={`request-${r.no}`}>
+      <div className="row">
+        <span className="mut sm">
+          #<Num>{r.no}</Num>
+          {r.kind === "external" && ` · ${r.customerName ?? ""}`}
+        </span>
+        <StatusPill status={r.status} />
+      </div>
+      <div className="rq-t">
+        {product?.code} · <Num>{fmtLitres(r.requestedLitres)}</Num> {t("litres")}
+        {station && <span className="mut"> · {name(station)}</span>}
+      </div>
+      <div className="meta">
+        {r.booking && (
+          <span>
+            {t("bookingNo")}: <b className="num">{r.booking.bookingNo}</b>
+          </span>
+        )}
+        {carrier && (
+          <span>
+            {t("carrier")}: <b>{name(carrier)}</b>
+          </span>
+        )}
+        {r.job?.plate && (
+          <span>
+            {t("plate")}: <b className="num">{r.job.plate}</b> · {r.job.driverName}
+          </span>
+        )}
+        {r.job?.loadedLitres && (
+          <span>
+            {t("loadedLitres")}: <b className="num">{fmtLitres(r.job.loadedLitres)}</b>
+          </span>
+        )}
+        {r.job?.deliveredLitres && (
+          <span>
+            {t("deliveredLitres")}: <b className="num">{fmtLitres(r.job.deliveredLitres)}</b>
+          </span>
+        )}
+        {r.receipt && (
+          <span>
+            {t("receivedLitres")}: <b className="num">{fmtLitres(r.receipt.receivedLitres)}</b> (
+            {t("deliveryVariance")}{" "}
+            <b className={`num ${r.status === "variance" ? "neg" : ""}`}>
+              {r.receipt.deliveryVariance}
+            </b>
+            )
+          </span>
+        )}
+        {r.dueAt && !r.deliveredAt && (
+          <span>
+            {t("dueAt")}: <b className="num">{fmtTime(r.dueAt)}</b>
+          </span>
+        )}
+        {r.reason && (
+          <span>
+            {t("reason")}: <b>{r.reason}</b>
+          </span>
+        )}
+      </div>
+
+      {actions.length > 0 && (
+        <div className="acts">
+          {actions.map((type) =>
+            specs[type] || type === "ConfirmReceipt" || type === "IssueJobLink" ? (
+              <button
+                key={type}
+                className={`btn sm ${open === type ? "" : "gh"}`}
+                onClick={() => setOpen(open === type ? null : type)}
+              >
+                {t(type)}
+              </button>
+            ) : (
+              <button
+                key={type}
+                className="btn sm acc"
+                disabled={command.pending}
+                onClick={() => run(type, {})}
+              >
+                {t(type)}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+
+      {open === "ConfirmReceipt" && (
+        <ConfirmReceiptForm request={r} catalog={catalog} onDone={() => setOpen(null)} />
+      )}
+      {open === "IssueJobLink" && <JobLinkIssuer requestId={r.id} />}
+      {open && specs[open] && (
+        <SimpleForm
+          key={open}
+          type={open}
+          fields={specs[open]}
+          pending={command.pending}
+          onSubmit={(values) => run(open, toPayload(open, values))}
+        />
+      )}
+      <RefusalNote refusal={command.refusal} />
+    </div>
+  );
+}
+
+/** Book nests its booking fields; everything else is flat. */
+function toPayload(type: string, v: Record<string, string>): object {
+  const optional = (s: string | undefined) => (s && s.trim() ? s.trim() : null);
+  switch (type) {
+    case "Book":
+      return {
+        booking: {
+          bookingNo: v.bookingNo ?? "",
+          radNo: optional(v.radNo),
+          bookedLitres: Number(v.bookedLitres),
+        },
+        carrierId: v.carrierId,
+      };
+    case "Cancel":
+      return { reason: optional(v.reason) };
+    case "RecordNotDelivered":
+      return { reason: v.reason, note: optional(v.note) };
+    default:
+      return v;
+  }
+}
+
+function SimpleForm({
+  type,
+  fields,
+  pending,
+  onSubmit,
+}: {
+  type: string;
+  fields: FieldSpec[];
+  pending: boolean;
+  onSubmit: (values: Record<string, string>) => void;
+}) {
+  const t = useT();
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      fields.map((f) => [
+        f.name,
+        f.kind === "number" && f.initial !== undefined
+          ? String(f.initial)
+          : f.kind === "select"
+            ? (f.options[0]?.value ?? "")
+            : "",
+      ]),
+    ),
+  );
+  const set = (name: string, value: string) => setValues((v) => ({ ...v, [name]: value }));
+  return (
+    <form
+      className="form"
+      style={{ marginTop: 12 }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(values);
+      }}
+    >
+      {fields.map((f) => (
+        <Field key={f.name} label={f.label}>
+          {f.kind === "select" ? (
+            <select value={values[f.name]} onChange={(e) => set(f.name, e.target.value)}>
+              {f.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              inputMode={f.kind === "number" ? "numeric" : undefined}
+              required={f.kind !== "optional"}
+              value={values[f.name]}
+              onChange={(e) => set(f.name, e.target.value)}
+            />
+          )}
+        </Field>
+      ))}
+      <button className="btn acc" disabled={pending}>
+        {t(type)}
+      </button>
+    </form>
+  );
+}
